@@ -3,9 +3,10 @@
 import model
 import finance
 import archetypes
+import reconcile
 
 
-def analyse(parameters=None,shocks=None,issuer_settings=None,scenario_parameters=None):
+def analyse(parameters=None,shocks=None,issuer_settings=None,scenario_parameters=None,market=None,snapshot=None):
     reference=model.validate({} if parameters is None else parameters)
     alternative=model.validate(reference if scenario_parameters is None else scenario_parameters)
     if any(reference[k]!=alternative[k] for k in ('years','dt')):
@@ -31,10 +32,12 @@ def analyse(parameters=None,shocks=None,issuer_settings=None,scenario_parameters
     result['thought_experiments']=finance.thought_experiments(result['scenario'],p)
     result['monetary_plans']=finance.monetary_plans(result['scenario'],p)
     result['issuer_settings']=p
+    result['reconciliation']=reconcile.build(result,snapshot,market)
     result['version']=model.VERSION
     return result
 
 
 def catalogue():
     return dict(archetypes=archetypes.ARCHETYPES,meta=archetypes.META,
-                experiments=[dict(id=k,name=v) for k,v in archetypes.EXPERIMENTS],issuer_schema=finance.SCHEMA,issuer_defaults=finance.validate())
+                experiments=[dict(id=k,name=v) for k,v in archetypes.EXPERIMENTS],issuer_schema=finance.SCHEMA,issuer_defaults=finance.validate(),
+                market_fields=reconcile.FIELDS)

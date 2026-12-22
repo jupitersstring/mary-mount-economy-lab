@@ -1,12 +1,12 @@
 {
-  "version": "2.2.0",
-  "engine_version": "2.0.0",
+  "version": "2.3.0",
+  "engine_version": "2.1.0",
   "distribution": "public inspection; permission required; fonts excluded",
   "files": [
     {
       "path": ".github/workflows/tests.yml",
-      "bytes": 680,
-      "sha256": "cbce357e7080808859fea01b457d400be52ffef5877cbc7a8435202a2a6ec27a"
+      "bytes": 709,
+      "sha256": "0087049703ddfca112a13b57bd58e89836414acfef9ed950302d3f5113b47850"
     },
     {
       "path": ".gitignore",
@@ -15,8 +15,8 @@
     },
     {
       "path": "AGENTS.md",
-      "bytes": 1347,
-      "sha256": "0338e5a453166f70e29dca531301e61f6616201c7b644bfad5caebf9d8856741"
+      "bytes": 2498,
+      "sha256": "250421bee9ddb574140c5283d9600f9d200c64537a54592e7ad92ad78796b3b3"
     },
     {
       "path": "LICENSE",
@@ -25,13 +25,13 @@
     },
     {
       "path": "README.md",
-      "bytes": 4307,
-      "sha256": "d441fe4dc9a63443e5c430c62fdb20f8ea3e0e614e604542f84e1c9912949892"
+      "bytes": 7118,
+      "sha256": "a1c3c8632c0f483ef24a224e38e87ef23616ccb833a8355fcf824962179b6ffa"
     },
     {
       "path": "app.js",
-      "bytes": 46829,
-      "sha256": "d73109de036257bf376d436b5a3018526ce4ae5b93baf47c0ba4a4ba0c19b26a"
+      "bytes": 50205,
+      "sha256": "3ea7657d120b593c8f18ca9efb939e059dade0126c312176719d7cf5bf9d9e8f"
     },
     {
       "path": "archetypes.py",
@@ -40,18 +40,18 @@
     },
     {
       "path": "charts.js",
-      "bytes": 15321,
-      "sha256": "8c854969ea7941433556eae56c52455e364c2645de0c78d6390c9a024c37ad3a"
+      "bytes": 15880,
+      "sha256": "e509ccb4dc7f648570fd20983b0b26256ba47f0b9f27cbdfb4446a77681c0514"
     },
     {
       "path": "data/example_case.json",
-      "bytes": 6604,
-      "sha256": "1537d258ea99c94929c1cd256558bb3838b0b71d35ddd89fd1b2603ef4a9333c"
+      "bytes": 7050,
+      "sha256": "ec0608ab8b53d1f96bbdaafbeeb072c93cd93d66cd1faacfb2da9cf1416bdda8"
     },
     {
       "path": "data/example_results.csv",
-      "bytes": 373794,
-      "sha256": "76d02ad0181843db9d09811029a08856a464589f125646d4e1f01e1f9d498ff8"
+      "bytes": 407272,
+      "sha256": "eed120ca7d04464338c64f47de34f94f85465be5e3951e93b59affbac4a7aa08"
     },
     {
       "path": "data/example_valuations.csv",
@@ -65,8 +65,8 @@
     },
     {
       "path": "data/fred_snapshot.json",
-      "bytes": 7491,
-      "sha256": "b456546bea9bd81c74806dfbd782415879953207197fe4fa483f23ed1ce0e042"
+      "bytes": 13162,
+      "sha256": "5e1f2c4f6922199bd99621f60b5e57165f8de29055d5a0b7db9870275da41a6f"
     },
     {
       "path": "data/guided-qualification.json",
@@ -90,8 +90,8 @@
     },
     {
       "path": "data_adapter.py",
-      "bytes": 6440,
-      "sha256": "f4306a6c73a3cd5608a799abc1bded71cb696af75205c17d9f59889ca65ce41c"
+      "bytes": 7815,
+      "sha256": "ce23b04b0d517e17041801cccab40b1d50a81c2180748a106e8bd9d4ce69988e"
     },
     {
       "path": "docs/guided-mobile.jpg",
@@ -119,6 +119,11 @@
       "sha256": "4817202760bf42cf2c7724a2b9cc4c865f0151a44f0536e8ab69c70c529c9dbd"
     },
     {
+      "path": "docs/reconcile-preview.jpg",
+      "bytes": 141876,
+      "sha256": "925706c1c0819d4c0c205fe4a5bd908a879fa85e5d5a1e5970f7462f09db059f"
+    },
+    {
       "path": "experiments.html",
       "bytes": 6966,
       "sha256": "2850eac95ce737dc0650580d3ba5dbb2cc8ecad3411284de2574220a3aaadce4"
@@ -140,38 +145,43 @@
     },
     {
       "path": "hard_money_forrester_with_knobs.py",
-      "bytes": 7818,
-      "sha256": "01fea35b8341aa1b7283106e13af85408634bb3d9ffa6f986d6973b6444c761f"
+      "bytes": 8807,
+      "sha256": "c8b815870d41796923dc0d95b7fc08568920c707e3909dffb03392820147647c"
     },
     {
       "path": "index.html",
-      "bytes": 17280,
-      "sha256": "44023873fab3364d2783ae4dec75208e4982cadb3cdd486440fd9f9a3dbcef8c"
+      "bytes": 22750,
+      "sha256": "5f156fa80150705257186abcd71afcb18e2c0b0321abcb0cecd0d53468b1898f"
     },
     {
       "path": "initial.js",
-      "bytes": 1640552,
-      "sha256": "4b0603c975f5b636adaa0de966addaa9b885c17de19146738e7e5274cac637f3"
+      "bytes": 1838149,
+      "sha256": "819ab379a1070adce10238edcb33dc9546b5531ff04072a6b40f8d9ea50d5822"
     },
     {
       "path": "laboratory.py",
-      "bytes": 2127,
-      "sha256": "0ce46c03aa6baec05a1b971a90c110d74354fa097e152a473f10ced5bdc47417"
+      "bytes": 2287,
+      "sha256": "666accb36353c3ee3244cd436571dfe4a67c7cda49415954ff0bf406f01f5eb9"
+    },
+    {
+      "path": "lamp-faces.css",
+      "bytes": 13771,
+      "sha256": "9e9ed8c14a3aabf9a1633891da2d1648e050765c86015be463333157c7508c3e"
     },
     {
       "path": "learn.js",
-      "bytes": 13873,
-      "sha256": "77d723677a859ab8ac18c79ea790bab4e947b39278d3059940ff4786e4fea66c"
+      "bytes": 13882,
+      "sha256": "58677c00a48a681c0239649eb0bf5d67309f5abf37be9bd07ccdd4fc656570aa"
     },
     {
       "path": "methods.html",
-      "bytes": 11918,
-      "sha256": "77af1907b1d095f5c2484ca47d4364c9ae683a4e77bed7c04619f7fbe84a0ea9"
+      "bytes": 17045,
+      "sha256": "00588a7a6cc0808d86753dfeb07fa40a0a112a1d51860e386d396455ba8518d5"
     },
     {
       "path": "model.py",
-      "bytes": 37905,
-      "sha256": "6bbd1709f28cd6959c1f7c9dc9c18dbd49c7aec604e3e165fd183806e0e3c0f4"
+      "bytes": 43704,
+      "sha256": "9173c9475df08e974be1be5a0024ddd9fdea001ef40a0e2130f676eeede04b74"
     },
     {
       "path": "permissions.html",
@@ -185,13 +195,23 @@
     },
     {
       "path": "provenance.json",
-      "bytes": 6903,
-      "sha256": "50a88913d2c8f58faaee8ee76f474b589108893861061856526ca24a9581d540"
+      "bytes": 10621,
+      "sha256": "57fcb73e4bfe3d4fb9a0285cc32f9bab5ee52672af75213b166f7e59dc096946"
+    },
+    {
+      "path": "reconcile.js",
+      "bytes": 29338,
+      "sha256": "c07b9f544ddf1205440bec27df714d2bfa568134c12157c2a2645156b9b1801a"
+    },
+    {
+      "path": "reconcile.py",
+      "bytes": 24493,
+      "sha256": "31575940ce0cd5886eeeb47950170d31a1faae5f8be0cb535c6e9dffde38a5f1"
     },
     {
       "path": "research.css",
-      "bytes": 1893,
-      "sha256": "39d2281e87f6e368edd6e953c049b8286f76d9564a8749185e900bff973b3ecb"
+      "bytes": 4284,
+      "sha256": "791bb265ad05499d97177e38a043787377951e9f65cfbbf7cdf9da640533fd0b"
     },
     {
       "path": "research.html",
@@ -200,8 +220,8 @@
     },
     {
       "path": "style.css",
-      "bytes": 12251,
-      "sha256": "8ae6611aa9b33afd354ec0169641db1f89ad28e5456437ff9218a347004b3f5e"
+      "bytes": 22908,
+      "sha256": "ddd6cf6ec7b5d295c2a844cdb5387f86797a657da5956f2f8beaa2315a74f76f"
     },
     {
       "path": "tests/test_charts.cjs",
@@ -220,8 +240,13 @@
     },
     {
       "path": "tests/test_model.py",
-      "bytes": 15912,
-      "sha256": "9952d83aa6b7a67670c00f9b2820fde1df1c6047fe851d6e94209e853b2396a8"
+      "bytes": 17171,
+      "sha256": "40d3b5f23aaad5c7b85f6974fdcc3f8740d6bb33b92e416c7e29df0e561c213f"
+    },
+    {
+      "path": "tests/test_reconcile.py",
+      "bytes": 18823,
+      "sha256": "b17c9dc44ca291b7c2f43fb40a558eeedb9d026c2387bbf309d61b8eafb2a78c"
     },
     {
       "path": "theory.html",
@@ -230,18 +255,18 @@
     },
     {
       "path": "ux-guide.html",
-      "bytes": 8266,
-      "sha256": "9c55613b54ad2335b2a4a70db65967e99a3537885c197f58a7841c1431ed7c14"
+      "bytes": 9380,
+      "sha256": "c3b46dc887fe916644e461d5649499dc70eb5917c3f1a5519e78f7df52d5ad0b"
     },
     {
       "path": "verification.html",
-      "bytes": 7585,
-      "sha256": "c6ffbdfef77376674e891379882c17fa420979a3d20e7066a01c932a528a54ac"
+      "bytes": 9029,
+      "sha256": "ea905b1fe10a8b9d9903072446c0d927babcb666d1a62fe6536a93d8312fd315"
     },
     {
       "path": "verification.json",
-      "bytes": 6512,
-      "sha256": "f67722d2b9cf427aa578c33e8cf9d19832f2cf6f66aa4c57f09c1c64aa040f5f"
+      "bytes": 12859,
+      "sha256": "67a466be05f2af3716d4748cfb495bba6398823497434b78d3db60d8216ab42e"
     }
   ]
 }

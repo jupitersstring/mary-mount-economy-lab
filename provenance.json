@@ -172,5 +172,112 @@
     }
   ],
   "distribution": "Public repository; permission required for product reuse; private font binaries excluded.",
-  "local_paths_redacted": true
+  "local_paths_redacted": true,
+  "markets_revision": {
+    "date": "2026-12-22",
+    "engine_version": "2.1.0",
+    "lineage": "The interactive regime picker, knobs and chart grid of the original Econ_simulator notebook are restored in the Economy and markets view on the stock-flow engine.",
+    "tape_series": [
+      {
+        "series_id": "GDP",
+        "name": "Nominal GDP",
+        "units": "USD billion SAAR",
+        "url": "https://fred.stlouisfed.org/series/GDP",
+        "latest": "Q3 2026"
+      },
+      {
+        "series_id": "GCE",
+        "name": "Government purchases, including investment",
+        "units": "USD billion SAAR",
+        "url": "https://fred.stlouisfed.org/series/GCE",
+        "latest": "Q3 2026"
+      },
+      {
+        "series_id": "GPDI",
+        "name": "Private domestic investment",
+        "units": "USD billion SAAR",
+        "url": "https://fred.stlouisfed.org/series/GPDI",
+        "latest": "Q3 2026"
+      },
+      {
+        "series_id": "NETEXP",
+        "name": "Net exports",
+        "units": "USD billion SAAR",
+        "url": "https://fred.stlouisfed.org/series/NETEXP",
+        "latest": "Q3 2026"
+      },
+      {
+        "series_id": "GDPDEF",
+        "name": "GDP price deflator",
+        "units": "2017 = 100",
+        "url": "https://fred.stlouisfed.org/series/GDPDEF",
+        "latest": "Q3 2026"
+      },
+      {
+        "series_id": "CPATAX",
+        "name": "Corporate profits after tax, IVA and CCAdj",
+        "units": "USD billion SAAR",
+        "url": "https://fred.stlouisfed.org/series/CPATAX",
+        "latest": "Q3 2026"
+      },
+      {
+        "series_id": "POPTHM",
+        "name": "Population",
+        "units": "thousand persons",
+        "url": "https://fred.stlouisfed.org/series/POPTHM",
+        "latest": "Oct 2026"
+      },
+      {
+        "series_id": "GS10",
+        "name": "10-year Treasury yield",
+        "units": "percent",
+        "url": "https://fred.stlouisfed.org/series/GS10",
+        "latest": "Nov 2026"
+      },
+      {
+        "series_id": "NCBEILQ027S",
+        "name": "Nonfinancial corporate equities at market value",
+        "units": "USD million, end of quarter",
+        "url": "https://fred.stlouisfed.org/series/NCBEILQ027S",
+        "latest": "Q3 2026"
+      },
+      {
+        "series_id": "TNWMVBSNNCB",
+        "name": "Nonfinancial corporate net worth",
+        "units": "USD million, end of quarter",
+        "url": "https://fred.stlouisfed.org/series/TNWMVBSNNCB",
+        "latest": "Q3 2026"
+      },
+      {
+        "series_id": "NFCPATAX",
+        "name": "Nonfinancial corporate profits after tax, without IVA and CCAdj",
+        "units": "USD billion SAAR",
+        "url": "https://fred.stlouisfed.org/series/NFCPATAX",
+        "latest": "Q3 2026"
+      },
+      {
+        "series_id": "FII10",
+        "name": "10-year inflation-indexed Treasury yield",
+        "units": "percent",
+        "url": "https://fred.stlouisfed.org/series/FII10",
+        "latest": "Nov 2026"
+      },
+      {
+        "series_id": "FEDFUNDS",
+        "name": "Effective federal funds rate",
+        "units": "percent",
+        "url": "https://fred.stlouisfed.org/series/FEDFUNDS",
+        "latest": "Nov 2026"
+      },
+      {
+        "series_id": "BAA10YM",
+        "name": "Baa corporate yield less the 10-year Treasury yield",
+        "units": "percent",
+        "url": "https://fred.stlouisfed.org/series/BAA10YM",
+        "latest": "Nov 2026"
+      }
+    ],
+    "tape_method": "Official FRED series pages, displayed observations, read in a browser session on 22 December 2026 with the adapter pattern",
+    "look": "Mason Lamp theme of Mary Mount Researcher: palette, proportions and face roles restated in style.css; font files not included"
+  }
 }

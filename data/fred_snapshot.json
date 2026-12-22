@@ -1,5 +1,5 @@
 {
-  "retrieved_at": "2026-10-25T16:54:55.819935+00:00",
+  "retrieved_at": "2026-12-22T22:29:46.806+00:00",
   "vintage": "Latest revised observations; not a point-in-time vintage",
   "coverage": "United States; a small context snapshot, not a fitted model",
   "series": [
@@ -10,6 +10,11 @@
       "frequency": "Quarterly",
       "url": "https://fred.stlouisfed.org/series/GDP",
       "observations": [
+        {
+          "date": "2026-07-01",
+          "period": "Q3 2026",
+          "value": 33056.203
+        },
         {
           "date": "2026-04-01",
           "period": "Q2 2026",
@@ -29,14 +34,9 @@
           "date": "2025-07-01",
           "period": "Q3 2025",
           "value": 31180.493
-        },
-        {
-          "date": "2025-04-01",
-          "period": "Q2 2025",
-          "value": 30630.174
         }
       ],
-      "method": "Official FRED page: displayed observations"
+      "method": "Official FRED page: displayed observations, read in a browser session"
     },
     {
       "series_id": "GCE",
@@ -45,6 +45,11 @@
       "frequency": "Quarterly",
       "url": "https://fred.stlouisfed.org/series/GCE",
       "observations": [
+        {
+          "date": "2026-07-01",
+          "period": "Q3 2026",
+          "value": 5768.32
+        },
         {
           "date": "2026-04-01",
           "period": "Q2 2026",
@@ -64,14 +69,9 @@
           "date": "2025-07-01",
           "period": "Q3 2025",
           "value": 5404.135
-        },
-        {
-          "date": "2025-04-01",
-          "period": "Q2 2025",
-          "value": 5332.951
         }
       ],
-      "method": "Official FRED page: displayed observations"
+      "method": "Official FRED page: displayed observations, read in a browser session"
     },
     {
       "series_id": "GPDI",
@@ -80,6 +80,11 @@
       "frequency": "Quarterly",
       "url": "https://fred.stlouisfed.org/series/GPDI",
       "observations": [
+        {
+          "date": "2026-07-01",
+          "period": "Q3 2026",
+          "value": 6162.589
+        },
         {
           "date": "2026-04-01",
           "period": "Q2 2026",
@@ -99,14 +104,9 @@
           "date": "2025-07-01",
           "period": "Q3 2025",
           "value": 5531.645
-        },
-        {
-          "date": "2025-04-01",
-          "period": "Q2 2025",
-          "value": 5466.017
         }
       ],
-      "method": "Official FRED page: displayed observations"
+      "method": "Official FRED page: displayed observations, read in a browser session"
     },
     {
       "series_id": "NETEXP",
@@ -115,6 +115,11 @@
       "frequency": "Quarterly",
       "url": "https://fred.stlouisfed.org/series/NETEXP",
       "observations": [
+        {
+          "date": "2026-07-01",
+          "period": "Q3 2026",
+          "value": -1210.415
+        },
         {
           "date": "2026-04-01",
           "period": "Q2 2026",
@@ -134,14 +139,9 @@
           "date": "2025-07-01",
           "period": "Q3 2025",
           "value": -782.989
-        },
-        {
-          "date": "2025-04-01",
-          "period": "Q2 2025",
-          "value": -875.383
         }
       ],
-      "method": "Official FRED page: displayed observations"
+      "method": "Official FRED page: displayed observations, read in a browser session"
     },
     {
       "series_id": "GDPDEF",
@@ -150,6 +150,11 @@
       "frequency": "Quarterly",
       "url": "https://fred.stlouisfed.org/series/GDPDEF",
       "observations": [
+        {
+          "date": "2026-07-01",
+          "period": "Q3 2026",
+          "value": 134.02
+        },
         {
           "date": "2026-04-01",
           "period": "Q2 2026",
@@ -169,14 +174,9 @@
           "date": "2025-07-01",
           "period": "Q3 2025",
           "value": 129.31
-        },
-        {
-          "date": "2025-04-01",
-          "period": "Q2 2025",
-          "value": 128.243
         }
       ],
-      "method": "Official FRED page: displayed observations"
+      "method": "Official FRED page: displayed observations, read in a browser session"
     },
     {
       "series_id": "CPATAX",
@@ -185,6 +185,11 @@
       "frequency": "Quarterly",
       "url": "https://fred.stlouisfed.org/series/CPATAX",
       "observations": [
+        {
+          "date": "2026-07-01",
+          "period": "Q3 2026",
+          "value": 4026.156
+        },
         {
           "date": "2026-04-01",
           "period": "Q2 2026",
@@ -204,14 +209,9 @@
           "date": "2025-07-01",
           "period": "Q3 2025",
           "value": 3402.32
-        },
-        {
-          "date": "2025-04-01",
-          "period": "Q2 2025",
-          "value": 3281.549
         }
       ],
-      "method": "Official FRED page: displayed observations"
+      "method": "Official FRED page: displayed observations, read in a browser session"
     },
     {
       "series_id": "POPTHM",
@@ -220,6 +220,16 @@
       "frequency": "Monthly",
       "url": "https://fred.stlouisfed.org/series/POPTHM",
       "observations": [
+        {
+          "date": "2026-10-01",
+          "period": "Oct 2026",
+          "value": 343190.0
+        },
+        {
+          "date": "2026-09-01",
+          "period": "Sep 2026",
+          "value": 343105.0
+        },
         {
           "date": "2026-08-01",
           "period": "Aug 2026",
@@ -234,19 +244,9 @@
           "date": "2026-06-01",
           "period": "Jun 2026",
           "value": 342822.0
-        },
-        {
-          "date": "2026-05-01",
-          "period": "May 2026",
-          "value": 342746.0
-        },
-        {
-          "date": "2026-04-01",
-          "period": "Apr 2026",
-          "value": 342680.0
         }
       ],
-      "method": "Official FRED page: displayed observations"
+      "method": "Official FRED page: displayed observations, read in a browser session"
     },
     {
       "series_id": "GS10",
@@ -255,6 +255,16 @@
       "frequency": "Monthly",
       "url": "https://fred.stlouisfed.org/series/GS10",
       "observations": [
+        {
+          "date": "2026-11-01",
+          "period": "Nov 2026",
+          "value": 4.97
+        },
+        {
+          "date": "2026-10-01",
+          "period": "Oct 2026",
+          "value": 5.13
+        },
         {
           "date": "2026-09-01",
           "period": "Sep 2026",
@@ -269,26 +279,227 @@
           "date": "2026-07-01",
           "period": "Jul 2026",
           "value": 4.6
-        },
-        {
-          "date": "2026-06-01",
-          "period": "Jun 2026",
-          "value": 4.47
-        },
-        {
-          "date": "2026-05-01",
-          "period": "May 2026",
-          "value": 4.48
         }
       ],
-      "method": "Official FRED page: displayed observations"
+      "method": "Official FRED page: displayed observations, read in a browser session"
+    },
+    {
+      "series_id": "NCBEILQ027S",
+      "name": "Nonfinancial corporate equities at market value",
+      "units": "USD million, end of quarter",
+      "frequency": "Quarterly",
+      "url": "https://fred.stlouisfed.org/series/NCBEILQ027S",
+      "observations": [
+        {
+          "date": "2026-07-01",
+          "period": "Q3 2026",
+          "value": 84181482.0
+        },
+        {
+          "date": "2026-04-01",
+          "period": "Q2 2026",
+          "value": 84321803.0
+        },
+        {
+          "date": "2026-01-01",
+          "period": "Q1 2026",
+          "value": 70269077.0
+        },
+        {
+          "date": "2025-10-01",
+          "period": "Q4 2025",
+          "value": 72176715.0
+        },
+        {
+          "date": "2025-07-01",
+          "period": "Q3 2025",
+          "value": 70533574.0
+        }
+      ],
+      "method": "Official FRED page: displayed observations, read in a browser session"
+    },
+    {
+      "series_id": "TNWMVBSNNCB",
+      "name": "Nonfinancial corporate net worth",
+      "units": "USD million, end of quarter",
+      "frequency": "Quarterly",
+      "url": "https://fred.stlouisfed.org/series/TNWMVBSNNCB",
+      "observations": [
+        {
+          "date": "2026-07-01",
+          "period": "Q3 2026",
+          "value": 40452188.0
+        },
+        {
+          "date": "2026-04-01",
+          "period": "Q2 2026",
+          "value": 40235110.0
+        },
+        {
+          "date": "2026-01-01",
+          "period": "Q1 2026",
+          "value": 37735611.0
+        },
+        {
+          "date": "2025-10-01",
+          "period": "Q4 2025",
+          "value": 37039218.0
+        },
+        {
+          "date": "2025-07-01",
+          "period": "Q3 2025",
+          "value": 36100215.0
+        }
+      ],
+      "method": "Official FRED page: displayed observations, read in a browser session"
+    },
+    {
+      "series_id": "NFCPATAX",
+      "name": "Nonfinancial corporate profits after tax, without IVA and CCAdj",
+      "units": "USD billion SAAR",
+      "frequency": "Quarterly",
+      "url": "https://fred.stlouisfed.org/series/NFCPATAX",
+      "observations": [
+        {
+          "date": "2026-07-01",
+          "period": "Q3 2026",
+          "value": 2933.493
+        },
+        {
+          "date": "2026-04-01",
+          "period": "Q2 2026",
+          "value": 2799.353
+        },
+        {
+          "date": "2026-01-01",
+          "period": "Q1 2026",
+          "value": 2567.112
+        },
+        {
+          "date": "2025-10-01",
+          "period": "Q4 2025",
+          "value": 2335.729
+        },
+        {
+          "date": "2025-07-01",
+          "period": "Q3 2025",
+          "value": 2289.362
+        }
+      ],
+      "method": "Official FRED page: displayed observations, read in a browser session"
+    },
+    {
+      "series_id": "FII10",
+      "name": "10-year inflation-indexed Treasury yield",
+      "units": "percent",
+      "frequency": "Monthly",
+      "url": "https://fred.stlouisfed.org/series/FII10",
+      "observations": [
+        {
+          "date": "2026-11-01",
+          "period": "Nov 2026",
+          "value": 2.77
+        },
+        {
+          "date": "2026-10-01",
+          "period": "Oct 2026",
+          "value": 2.78
+        },
+        {
+          "date": "2026-09-01",
+          "period": "Sep 2026",
+          "value": 2.64
+        },
+        {
+          "date": "2026-08-01",
+          "period": "Aug 2026",
+          "value": 2.4
+        },
+        {
+          "date": "2026-07-01",
+          "period": "Jul 2026",
+          "value": 2.35
+        }
+      ],
+      "method": "Official FRED page: displayed observations, read in a browser session"
+    },
+    {
+      "series_id": "FEDFUNDS",
+      "name": "Effective federal funds rate",
+      "units": "percent",
+      "frequency": "Monthly",
+      "url": "https://fred.stlouisfed.org/series/FEDFUNDS",
+      "observations": [
+        {
+          "date": "2026-11-01",
+          "period": "Nov 2026",
+          "value": 3.88
+        },
+        {
+          "date": "2026-10-01",
+          "period": "Oct 2026",
+          "value": 3.88
+        },
+        {
+          "date": "2026-09-01",
+          "period": "Sep 2026",
+          "value": 3.75
+        },
+        {
+          "date": "2026-08-01",
+          "period": "Aug 2026",
+          "value": 3.63
+        },
+        {
+          "date": "2026-07-01",
+          "period": "Jul 2026",
+          "value": 3.63
+        }
+      ],
+      "method": "Official FRED page: displayed observations, read in a browser session"
+    },
+    {
+      "series_id": "BAA10YM",
+      "name": "Baa corporate yield less the 10-year Treasury yield",
+      "units": "percent",
+      "frequency": "Monthly",
+      "url": "https://fred.stlouisfed.org/series/BAA10YM",
+      "observations": [
+        {
+          "date": "2026-11-01",
+          "period": "Nov 2026",
+          "value": 1.54
+        },
+        {
+          "date": "2026-10-01",
+          "period": "Oct 2026",
+          "value": 1.46
+        },
+        {
+          "date": "2026-09-01",
+          "period": "Sep 2026",
+          "value": 1.48
+        },
+        {
+          "date": "2026-08-01",
+          "period": "Aug 2026",
+          "value": 1.64
+        },
+        {
+          "date": "2026-07-01",
+          "period": "Jul 2026",
+          "value": 1.59
+        }
+      ],
+      "method": "Official FRED page: displayed observations, read in a browser session"
     }
   ],
+  "unread": [],
   "anchors": {
-    "period": "2026-04-01",
-    "government_share": 0.17279245819569003,
-    "investment_share": 0.1788368281452924,
-    "net_export_share": -0.02703258879778694,
+    "period": "2026-07-01",
+    "government_share": 0.17450038045809435,
+    "investment_share": 0.18642761239093308,
+    "net_export_share": -0.03661687944014622,
     "note": "Same-quarter nominal expenditure ratios. No annualisation multiplication is needed: all four flows are SAAR. These are suggested opening anchors only. Consumption, household split, stocks and behavioural coefficients remain assumptions."
   }
 }

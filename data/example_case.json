@@ -1,5 +1,5 @@
 {
-  "version": "2.0.0",
+  "version": "2.1.0",
   "parameters": {
     "years": 15,
     "dt": 0.125,
@@ -88,7 +88,14 @@
     "cancel_public_bonds": 0,
     "treasury_funding_spread": 0,
     "reserve_remuneration": 0,
-    "sovereign_spread": 0
+    "sovereign_spread": 0,
+    "market_delay": 0.5,
+    "earnings_perception_delay": 1,
+    "growth_perception_delay": 3,
+    "market_extrapolation": 0.5,
+    "market_duration": 15,
+    "equity_wealth_mpc": 0,
+    "q_investment_response": 0
   },
   "scenario_parameters": {
     "years": 15,
@@ -178,7 +185,14 @@
     "cancel_public_bonds": 0,
     "treasury_funding_spread": 0,
     "reserve_remuneration": 0,
-    "sovereign_spread": 0
+    "sovereign_spread": 0,
+    "market_delay": 0.5,
+    "earnings_perception_delay": 1,
+    "growth_perception_delay": 3,
+    "market_extrapolation": 0.5,
+    "market_duration": 15,
+    "equity_wealth_mpc": 0,
+    "q_investment_response": 0
   },
   "shocks": [
     {
@@ -239,5 +253,6 @@
   },
   "archetype": "reference",
   "experiment": "fiscal",
-  "strength": 1
+  "strength": 1,
+  "market": {}
 }

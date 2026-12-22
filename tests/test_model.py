@@ -268,7 +268,23 @@ class HTTPTests(unittest.TestCase):
         with self.request('/issuer-template.json') as response:
             data=json.load(response);self.assertEqual(data['sales'],1000)
         with self.request('/data/fred_snapshot.json') as response:
-            data=json.load(response);self.assertEqual(len(data['series']),8)
+            data=json.load(response);self.assertEqual(len(data['series']),len(data_adapter.SERIES))
+
+    def test_reconciliation_assets_and_typed_tape_figures(self):
+        for path in ('/reconcile.js','/lamp-faces.css'):
+            with self.request(path) as response:self.assertEqual(response.status,200)
+        with self.request('/api/bootstrap') as response:
+            data=json.load(response);self.assertIn('market_fields',data['catalogue']);self.assertEqual(data['market'],{})
+            self.assertIn('anchors',data['result']['reconciliation'])
+        with self.request('/api/run',{'parameters':{'years':2},'shocks':[],'market':{'equity_gdp':2.0,'profit_gdp':.08}}) as response:
+            tape=json.load(response)['reconciliation']['tape'];self.assertEqual(tape['equity_gdp']['status'],'entered')
+        with self.assertRaises(urllib.error.HTTPError) as cm:self.request('/api/run',{'parameters':{},'market':{'equity_gdp':-1}})
+        self.assertEqual(cm.exception.code,400)
+
+    def test_only_named_font_files_are_served(self):
+        for path in ['/fonts/mason/../../model.py','/fonts/mason/model.py','/fonts/model.py','/fonts/mason/AureateMasonLampSerif-Regular.latin.woff2/x']:
+            with self.assertRaises(urllib.error.HTTPError) as cm:self.request(path)
+            self.assertEqual(cm.exception.code,404)
 
     def test_routes_and_origin_are_bounded(self):
         for path in ['/model.py','/../model.py','/data/../../model.py']:
