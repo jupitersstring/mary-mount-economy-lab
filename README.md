@@ -11,7 +11,7 @@ An economic systems laboratory connecting fiscal and monetary policy, credit, wo
 ## What is included
 
 - **Economy and markets**, the opening view:
-  - A live flow of one year, from spending to income to company accounts to owners to the market price, with a regime and experiment picker, four loop switches, eight sliders and a nine-chart simulation grid. With Live on, a change recomputes both paths.
+  - A live flow of one year, from spending to income to company accounts to owners to the market price, with a regime and experiment picker, ten loop switches in two groups, eight sliders and a twelve-chart simulation grid. With Live on, a change recomputes both paths.
   - A market tape of observed figures with dates and sources (equity value / GDP, profits / GDP, nominal and real 10-year yields, policy rate, credit spread, Tobin's q, inflation and growth). Any figure can be typed over; a missing figure stays missing.
   - What the market price requires of the economy, read three ways: the equity risk premium alone, growth alone, or profits alone.
   - Five bridges that each close exactly: model value to market price; where profits come from (Kalecki–Levy); the bond yield in its parts; the price of capital (Tobin's q, quoted against foresight value); and household wealth as saved, retained or marked.
