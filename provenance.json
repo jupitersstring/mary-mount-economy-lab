@@ -279,5 +279,33 @@
     ],
     "tape_method": "Official FRED series pages, displayed observations, read in a browser session on 22 December 2026 with the adapter pattern",
     "look": "Mason Lamp theme of Mary Mount Researcher: palette, proportions and face roles restated in style.css; font files not included"
+  },
+  "school_revision": {
+    "date": "2026-12-23",
+    "engine_version": "2.2.0",
+    "sources": [
+      "https://doi.org/10.1002/(SICI)1099-1727(199921)15:1%3C3::AID-SDR159%3E3.0.CO;2-P",
+      "https://doi.org/10.1007/978-0-230-30666-0",
+      "https://doi.org/10.1007/978-1-349-05504-3_12",
+      "https://doi.org/10.1007/978-1-349-09199-7",
+      "https://doi.org/10.1007/978-1-349-21334-4",
+      "https://doi.org/10.1016/S0040-1625(71)80001-X",
+      "https://doi.org/10.1016/j.jebo.2011.01.010",
+      "https://doi.org/10.1057/9780230626546",
+      "https://doi.org/10.1080/01603477.1995.11490053",
+      "https://doi.org/10.1080/01603477.2001.11490312",
+      "https://doi.org/10.1093/oxfordjournals.cje.a035141",
+      "https://doi.org/10.1111/j.1467-923X.1943.tb01016.x",
+      "https://doi.org/10.2307/1991374",
+      "https://doi.org/10.2307/2223735",
+      "https://doi.org/10.2307/2225784",
+      "https://doi.org/10.2307/2296292",
+      "https://doi.org/10.2307/2296303",
+      "https://doi.org/10.2307/2626879",
+      "https://doi.org/10.4324/9780203708668",
+      "https://www.levyinstitute.org/publications/seven-unsustainable-processes/",
+      "https://www.levyinstitute.org/publications/the-financial-instability-hypothesis/"
+    ],
+    "method": "DOIs resolved through Crossref; Levy Institute pages opened; 23 December 2026"
   }
 }

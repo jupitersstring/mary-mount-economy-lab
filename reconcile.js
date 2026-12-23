@@ -55,10 +55,18 @@ const KNOBS=[
   {keys:['market_duration'],label:'Duration of the quoted multiple',min:1,max:40,step:.5},
   {keys:['market_delay'],label:'Quote adjustment delay',min:.125,max:5,step:.125}];
 const SWITCHES=[
+  {head:'Market loops'},
   {key:'equity_wealth_mpc',label:'Market feeds spending',options:[['Off',0],['On',.02]]},
   {key:'q_investment_response',label:'Market feeds investment',options:[['Off',0],['On',.5]]},
+  {key:'liquidity_weight',label:'Money moves the quote',options:[['Off',0],['On',.5]]},
   {key:'sentiment_target',label:'Mood',options:[['Fear',-1],['Neutral',0],['Euphoria',1]]},
-  {key:'market_extrapolation',label:'Growth the market sees',options:[['Anchored',0],['Mixed',.5],['Chased',1]]}];
+  {key:'market_extrapolation',label:'Growth the market sees',options:[['Anchored',0],['Mixed',.5],['Chased',1]]},
+  {head:'Distribution, finance and the budget'},
+  {key:'profit_investment_response',label:'Profits drive investment',options:[['Off',0],['On',.5]]},
+  {key:'increasing_risk',label:'Lenders price gearing',options:[['Off',0],['On',.1]]},
+  {key:'wage_pressure',label:'Tight capacity lifts wages',options:[['Off',0],['On',.2]]},
+  {key:'interest_markup_response',label:'Dear money lifts markups',options:[['Off',0],['On',.5]]},
+  {key:'fiscal_gap_response',label:'Budget leans against the cycle',options:[['Off',0],['On',1]]}];
 const SECTOR={house:'#2F4F7F',firm:'#1C1A17',state:'#4F7A6B',lender:'#5F5D5B',world:'#9A7B4F'};
 const knobText=(k,v)=>boot.schema[k].unit==='years'?fmt(v,v<10?2:1)+' yrs':proper(fmt(show(k,v),2))+(percent(k)?'%':'');
 function buildKnobs(){
@@ -66,7 +74,7 @@ function buildKnobs(){
     for(const o of $(source).options)$(target).append(el('option',{value:o.value},o.textContent));
     $(target).addEventListener('change',()=>{$(source).value=$(target).value;$(source).dispatchEvent(new Event('change',{bubbles:true}));});
   }
-  put('live-toggles',SWITCHES.map(sw=>{const row=el('div',{class:'switch',role:'group','aria-label':sw.label}),seg=el('span',{class:'seg'});row.append(el('span',{},sw.label),seg);
+  put('live-toggles',SWITCHES.map(sw=>{if(sw.head)return el('p',{class:'knob-head'},sw.head);const row=el('div',{class:'switch',role:'group','aria-label':sw.label}),seg=el('span',{class:'seg'});row.append(el('span',{},sw.label),seg);
     for(const[name,value]of sw.options){const b=el('button',{'data-switch':sw.key,'data-value':value,'aria-pressed':'false'},name);b.addEventListener('click',()=>{if(policy[sw.key]===value)return;remember();policy[sw.key]=value;selectedArchetype='custom';renderKnobs();dirty();message(sw.label+': '+name.toLowerCase()+'.');liveRun();});seg.append(b);}return row;}));
   put('live-sliders',KNOBS.map(spec=>{const k=spec.keys[0],id='knob-'+k,row=el('div',{class:'knob'}),input=el('input',{id,type:'range',min:spec.min,max:spec.max,step:spec.step,'data-knob':k}),out=el('output',{for:id});
     let fresh=true;const arm=()=>{fresh=true;};input.addEventListener('pointerdown',arm);input.addEventListener('keydown',arm);
@@ -75,7 +83,7 @@ function buildKnobs(){
 }
 function renderKnobs(){
   $('live-regime').value=$('archetype').value;$('live-experiment').value=$('experiment-select').value;
-  document.querySelectorAll('[data-switch]').forEach(b=>b.setAttribute('aria-pressed',String(Math.abs(policy[b.dataset.switch]-Number(b.dataset.value))<1e-12)));
+  document.querySelectorAll('[data-switch]').forEach(b=>{const sw=SWITCHES.find(x=>x.key===b.dataset.switch),v=policy[sw.key],mine=Number(b.dataset.value);b.setAttribute('aria-pressed',String(sw.options.length>2?Math.abs(v-mine)<1e-12:mine===0?v===0:v!==0));});
   document.querySelectorAll('[data-knob]').forEach(input=>{const k=input.dataset.knob;if(document.activeElement!==input)input.value=policy[k];document.querySelector('output[for="'+input.id+'"]').textContent=knobText(k,policy[k]);});
 }
 
@@ -155,7 +163,8 @@ function renderSimulation(){
   const p='sim-charts';
   put(p,[plot('Real output','real_gdp',{parent:p}),plot('Price level','price',{parent:p,unit:'Index, opening date = 1'}),plot('Capacity in use','utilisation',{parent:p,mode:'pct'}),
     plot('Net corporate earnings','earnings',{parent:p}),plot('Policy rate','policy_rate',{parent:p,mode:'pct'}),plot('Required return on equity','cost_of_equity',{parent:p,mode:'pct'}),
-    plot('Quoted value / GDP','quoted_cap_gdp',{parent:p}),plot('Foresight value / GDP','market_cap_gdp',{parent:p}),plot('Sentiment','sentiment',{parent:p})]);
+    plot('Quoted value / GDP','quoted_cap_gdp',{parent:p}),plot('Foresight value / GDP','market_cap_gdp',{parent:p}),plot('Sentiment','sentiment',{parent:p}),
+    plot('Wage share of income','wage_share',{parent:p,mode:'pct'}),plot('Rate of profit on capital','profit_rate',{parent:p,mode:'pct'}),plot('Business gearing','gearing',{parent:p,unit:'Net debt / capital at replacement cost'})]);
 }
 
 function renderTape(R){
@@ -262,12 +271,143 @@ function renderAnchors(R){
   put('anchor-note',lines);
 }
 
+// Several named lines for one path, on the lab's chart conventions. A click inspects that year.
+function seriesChart(o){
+  const fig=el('figure',{class:'chart'});fig.append(el('figcaption',{},o.title),el('p',{class:'chart-unit'},o.unit));
+  const ink=CH.INK,all=o.series.flatMap(s=>s.values).filter(known);
+  if(!all.length){fig.append(note('No values on this path.'));return fig;}
+  if(o.zero)all.push(0);
+  const yt=CH.ticks(Math.min(...all),Math.max(...all)),low=yt[0],high=yt.at(-1),W=CH.dimensions($(o.parent)),H=W<350?250:270,L=54,R=14,T=14,B=38,ts=o.t,minT=ts[0],maxT=ts.at(-1);
+  const X=t=>L+(t-minT)/(maxT-minT||1)*(W-L-R),Y=v=>T+(high-v)/(high-low)*(H-T-B),show=v=>o.pct?CH.compact(v*100)+'%':CH.compact(v);
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('role','img');svg.setAttribute('aria-label',o.title+'. '+o.unit);
+  for(const v of yt){CH.svgNode(svg,'line',{x1:L,x2:W-R,y1:Y(v),y2:Y(v),stroke:v===0?ink.ink2:ink.faint,'stroke-width':v===0?.8:.6});CH.svgNode(svg,'text',{x:L-7,y:Y(v)+4,'text-anchor':'end'},show(v));}
+  for(const t of [minT,...CH.ticks(minT,maxT,4).filter(t=>t>minT&&t<maxT&&X(t)-X(minT)>32&&X(maxT)-X(t)>32),maxT]){CH.svgNode(svg,'line',{x1:X(t),x2:X(t),y1:H-B,y2:H-B+4,stroke:ink.ink3});CH.svgNode(svg,'text',{x:X(t),y:H-B+18,'text-anchor':'middle'},CH.number(t,2));}
+  CH.svgNode(svg,'line',{x1:L,x2:L,y1:T,y2:H-B,stroke:ink.ink3,'stroke-width':.8});
+  const i=Math.min(frame,ts.length-1);CH.svgNode(svg,'line',{x1:X(ts[i]),x2:X(ts[i]),y1:T,y2:H-B,stroke:ink.brass,'stroke-dasharray':'3 3'});
+  const legend=el('div',{class:'chart-legend'});
+  for(const s of o.series){
+    if(s.band){const pts=s.band.upper.map((v,k)=>[ts[k],v,s.band.lower[k]]).filter(q=>known(q[1])&&known(q[2]));if(pts.length>1)CH.svgNode(svg,'path',{d:'M'+pts.map(q=>X(q[0]).toFixed(2)+','+Y(q[1]).toFixed(2)).join('L')+'L'+pts.slice().reverse().map(q=>X(q[0]).toFixed(2)+','+Y(q[2]).toFixed(2)).join('L')+'Z',fill:s.colour,'fill-opacity':s.opacity});}
+    else{CH.svgNode(svg,'path',{d:CH.path(s.values.map((v,k)=>[ts[k],v]),X,Y),fill:'none',stroke:s.colour,'stroke-width':s.width||CH.LW,'stroke-dasharray':s.dash||'none','stroke-linejoin':'round'});if(known(s.values[i]))CH.svgNode(svg,'circle',{cx:X(ts[i]),cy:Y(s.values[i]),r:2.8,fill:s.colour});}
+    const item=el('span'),mark=el(s.band?'i':'span',s.band?{}:{class:'line-swatch'});if(s.band){mark.style.background=s.colour;mark.style.opacity=s.opacity;}else{mark.style.borderTopColor=s.colour;if(s.dash)mark.style.borderTopStyle='dashed';}item.append(mark,document.createTextNode(s.name));legend.append(item);}
+  if(o.band)legend.classList.add('band-legend');
+  svg.style.cursor='crosshair';svg.addEventListener('click',e=>{const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,t=minT+(Math.max(L,Math.min(W-R,x))-L)/(W-L-R)*(maxT-minT);let best=0;ts.forEach((v,k)=>{if(Math.abs(v-t)<Math.abs(ts[best]-t))best=k;});stop();frame=best;renderView();});
+  const lines=o.series.filter(s=>!s.band);
+  fig.append(legend,svg,el('p',{class:'chart-reading'},'Year '+CH.number(ts[i])+': '+lines.map(s=>s.name.toLowerCase()+' '+(known(s.values[i])?(o.pct?rate(s.values[i]):proper(fmt(s.values[i]))):'unavailable')).join(' · ')+'.'));
+  if(o.note)fig.append(el('p',{class:'chart-note'},o.note));
+  return fig;
+}
+
+function renderFrontier(R){
+  const i=Math.min(frame,result.scenario.rows.length-1),b=R.cases.baseline.distribution[i],s=R.cases.scenario.distribution[i],c=R.cases[reconcileCase].distribution[i],ink=CH.INK,holder=$('frontier-plate');
+  const W=Math.max(320,Math.floor(holder.clientWidth)),H=320,L=52,Rt=16,T=14,B=44;
+  const shares=[b.wage_share,s.wage_share];if(known(c.wage_share_allowed))shares.push(c.wage_share_allowed);
+  const lowW=Math.max(0,Math.floor((Math.min(...shares)-.08)*10)/10),yt=CH.ticks(0,Math.max(b.maximum,s.maximum)*(1-lowW),4),high=yt.at(-1);
+  const X=w=>L+(w-lowW)/(1-lowW)*(W-L-Rt),Y=v=>T+(high-v)/high*(H-T-B);
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),add=(tag,attrs,text)=>CH.svgNode(svg,tag,attrs,text);
+  for(const[k,v]of Object.entries({viewBox:`0 0 ${W} ${H}`,role:'img',class:'flow','aria-label':'Wage share of net income against the rate of profit on capital'}))svg.setAttribute(k,v);
+  for(const v of yt){add('line',{x1:L,x2:W-Rt,y1:Y(v),y2:Y(v),stroke:v===0?ink.ink2:ink.faint,'stroke-width':v===0?.8:.6});add('text',{x:L-7,y:Y(v)+4,'text-anchor':'end',class:'fig'},CH.compact(v*100)+'%');}
+  for(let w=lowW;w<=1.0001;w+=.1){add('line',{x1:X(w),x2:X(w),y1:H-B,y2:H-B+4,stroke:ink.ink3});add('text',{x:X(w),y:H-B+17,'text-anchor':'middle',class:'fig'},Math.round(w*100)+'%');}
+  add('line',{x1:L,x2:L,y1:T,y2:H-B,stroke:ink.ink3,'stroke-width':.8});
+  add('text',{x:(L+W-Rt)/2,y:H-6,'text-anchor':'middle'},'Wage share of net income');
+  const frontier=(d,colour,dash)=>add('line',{x1:X(lowW),y1:Y(d.maximum*(1-lowW)),x2:X(1),y2:Y(0),stroke:colour,'stroke-width':CH.LW,'stroke-dasharray':dash});
+  frontier(b,ink.brass,'6 4');frontier(s,ink.ink,'none');
+  if(known(c.required)){add('line',{x1:L,x2:W-Rt,y1:Y(c.required),y2:Y(c.required),stroke:ink.up,'stroke-width':1,'stroke-dasharray':'2 3'});add('text',{x:W-Rt-2,y:Y(c.required)-5,'text-anchor':'end'},'required by the market '+rate(c.required));}
+  add('line',{x1:X(c.wage_share),x2:X(c.wage_share),y1:Y(c.profit_rate),y2:Y(c.return_on_capital),stroke:ink.ink3,'stroke-width':.8});
+  add('path',{d:`M${X(c.wage_share)-5},${Y(c.return_on_capital)}h10`,stroke:ink.ink2,'stroke-width':1.6});
+  add('text',{x:X(c.wage_share)+8,y:Y(c.return_on_capital)+4},'after tax and land rent '+rate(c.return_on_capital));
+  if(known(c.wage_share_allowed)&&c.wage_share_allowed>=lowW&&c.wage_share_allowed<=1){const x=X(c.wage_share_allowed),y=Y((reconcileCase==='baseline'?b:s).maximum*(1-c.wage_share_allowed));add('path',{d:`M${x},${y-5}l5,5l-5,5l-5,-5Z`,fill:ink.brass});add('text',{x:x+8,y:y-6},'q = 1');}
+  add('circle',{cx:X(b.wage_share),cy:Y(b.profit_rate),r:3.4,fill:ink.paper,stroke:ink.brass,'stroke-width':CH.LW});
+  add('circle',{cx:X(s.wage_share),cy:Y(s.profit_rate),r:3.4,fill:ink.ink});
+  const legend=el('div',{class:'chart-legend'});for(const[name,cls,colour]of [['Reference frontier','line-swatch dashed',ink.brass],['Alternative frontier','line-swatch',ink.ink]]){const item=el('span'),sw=el('span',{class:cls});sw.style.borderTopColor=colour;item.append(sw,document.createTextNode(name));legend.append(item);}
+  put('frontier-plate',[el('figcaption',{},'Year '+fmt(current().t,2)+': the rate of profit each wage share leaves'),legend,svg,el('p',{class:'chart-note'},'The frontier is exact: rate of profit = maximum rate × (1 − wage share). The brass mark is the wage share at which capital at replacement cost would earn only what the market requires, the long-period position where q is one.')]);
+  put('frontier-table',[table(['Year '+fmt(current().t,2),'Reference','Alternative'],[
+    ['Maximum rate of profit',rate(b.maximum),rate(s.maximum)],['Wage share of net income',rate(b.wage_share,1),rate(s.wage_share,1)],['Rate of profit, all property income',rate(b.profit_rate),rate(s.profit_rate)],
+    ['Return on capital, after tax and land rent',rate(b.return_on_capital),rate(s.return_on_capital)],['Required return on the business',rate(b.required),rate(s.required)],['Tobin’s q',times(b.q),times(s.q)],
+    ['Return on what the market pays',rate(b.yield_on_value),rate(s.yield_on_value)],['Wage share at the required return, q = 1',rate(b.wage_share_allowed,1),rate(s.wage_share_allowed,1)]])]);
+  const gap=known(c.required)?c.return_on_capital-c.required:null;
+  put('frontier-note',[note(caseName(reconcileCase)+': capital could earn at most '+rate(c.maximum)+'; wages take '+rate(c.wage_share,1)+' of net income and leave '+rate(c.profit_rate)+'. After tax and land rent the business earns '+rate(c.return_on_capital)+' on capital at replacement cost'+(known(gap)?', '+points(gap)+' against the '+rate(c.required)+' the market requires. '+(gap>0?'The excess is what a q above one capitalises; competed away, it would let wages take ':'The shortfall is why q falls toward or below one; to earn the required return wages could take only ')+rate(c.wage_share_allowed,1)+'.':'.'))]);
+}
+
+function renderReturns(R){
+  const data=R.cases[reconcileCase].returns.rows,ts=data.map(x=>x.t),ink=CH.INK,i=Math.min(frame,ts.length-1),b=R.cases.baseline.returns.rows[i],s=R.cases.scenario.returns.rows[i],o=R.cases.scenario.returns.observed;
+  const line=(name,key,colour,dash)=>({name,values:data.map(x=>x[key]),colour,dash});
+  put('returns-plate',[...seriesChart({parent:'returns-plate',title:caseName(reconcileCase)+': what each asset returns',unit:'Annual rate',t:ts,pct:true,zero:true,
+    series:[line('Capital at replacement cost','capital',ink.ink),line('Shares at the quote','quoted_yield',ink.brass),line('Required on shares','equity_required',ink.up,'6 4'),line('Long bond','long_yield',SECTOR.state),line('Policy rate','policy',ink.ink3,'2 3')]}).childNodes]);
+  const row=(label,key,tape)=>[label,rate(b[key]),rate(s[key]),tape===undefined?'':known(tape)?rate(tape):'Not on the tape'];
+  put('returns-table',[table(['Year '+fmt(current().t,2),'Reference','Alternative','Tape, opening date'],[
+    row('Policy rate','policy',o.policy),row('Long bond yield','long_yield',o.long_yield),row('Business loan rate','loan'),row('Required return on shares','equity_required'),
+    row('Return on capital at replacement cost','capital'),row('Return on net worth at replacement cost','net_worth',o.net_worth),row('Earnings yield on shares at the quote','quoted_yield',o.quoted_yield),row('Earnings yield at the foresight value','foresight_yield'),
+    row('Nominal growth','growth',o.growth),row('Inflation','inflation',o.inflation)]),
+    el('p',{class:'chart-note'},'Return on capital is after-tax operating profit over capital at replacement cost. Divided by q it is the return on what the market pays. On the tape the earnings yield times q gives the return on net worth.')]);
+}
+
+function renderKalecki(R){
+  const i=Math.min(frame,result.scenario.rows.length-1),b=R.cases.baseline,s=R.cases.scenario,chosen=R.cases[reconcileCase];
+  const triple=(x,y)=>[{text:proper(fmt(x))},{text:proper(fmt(y))},{text:signed(y-x),cls:tone(y-x)}];
+  put('class-bridge',[barTable(['Year '+fmt(current().t,2)+', annual flow','','Reference','Alternative','Difference'],waterfall(R.class_labels,R.class_labels.map((_,k)=>({value:chosen.classes.parts[i][k],cells:triple(b.classes.parts[i][k],s.classes.parts[i][k])})),{label:'Property income: retained profits and asset households’ income',value:chosen.classes.income[i],cells:triple(b.classes.income[i],s.classes.income[i])}))]);
+  const mb=b.monopoly[i],ms=s.monopoly[i],need=chosen.markup_required;
+  put('monopoly-table',[table(['Degree of monopoly','Reference','Alternative'],[['Markup of price over prime cost',times(mb.markup,3),times(ms.markup,3)],['Materials bill / wage bill',times(mb.materials_to_wages,2),times(ms.materials_to_wages,2)],['Wage share of value added',rate(mb.wage_share,1),rate(ms.wage_share,1)],
+    ['Markup the tape’s price requires, profits alone',need?times(b.markup_required?.markup,3):'Unavailable',need?times(s.markup_required?.markup,3):'Unavailable'],['Wage share that markup would leave',rate(b.markup_required?.wage_share,1),rate(s.markup_required?.wage_share,1)]])]);
+  const d=chosen.demand,lines=[];
+  if(d.reason)lines.push(note(d.reason));
+  else{const a=d.at[0],z=d.at.at(-1);lines.push(note(caseName(reconcileCase)+', with the surplus share one point higher: capacity use '+points(a.utilisation)+' and output '+signed(a.output*100,1,'%')+' at year '+fmt(a.t,0)+'; '+points(z.utilisation)+' and '+signed(z.output*100,1,'%')+' at year '+fmt(z.t,0)+'. Demand on this path is '+d.demand+'.'),
+    note('Earnings '+signed(a.earnings*100,1,'%')+' at year '+fmt(a.t,0)+' and '+signed(z.earnings*100,1,'%')+' at year '+fmt(z.t,0)+'; investment '+signed(a.investment*100,1,'%')+' and '+signed(z.investment*100,1,'%')+(known(d.value)?'; the foresight value '+signed(d.value*100,1,'%')+' today':'')+'.'+(d.paradox_of_costs?' A higher share of a smaller output leaves earnings lower: Kalecki’s paradox of costs.':'')));}
+  lines.push(el('p',{class:'chart-note'},'The markup uses the stated ratio of sales to value added and is an identity: wage share = 1 / (1 + (markup − 1)(materials / wages + 1)). The demand test reruns this path once and belongs to these assumptions and this horizon only.'));
+  put('demand-note',lines);
+}
+
+function renderBalances(R){
+  const chosen=R.cases[reconcileCase],ts=chosen.balances.map(x=>x.t),ink=CH.INK,i=Math.min(frame,ts.length-1),p='balance-charts';
+  put(p,[seriesChart({parent:p,title:caseName(reconcileCase)+': the three balances',unit:'Net lending, share of GDP',t:ts,pct:true,zero:true,
+      series:[{name:'Private',values:chosen.balances.map(x=>x.private),colour:ink.ink},{name:'Government',values:chosen.balances.map(x=>x.government),colour:SECTOR.state},{name:'Foreign',values:chosen.balances.map(x=>x.foreign),colour:SECTOR.world,dash:'6 4'}],note:'The three lines sum to zero in every period.'}),
+    plot('Private debt / GDP','private_debt_gdp',{parent:p}),plot('New private credit / GDP','credit_flow_gdp',{parent:p,mode:'pct'})]);
+  const W=Math.max(320,Math.floor($('financing-strip').clientWidth)),L=92,Rt=14,H=64,minT=ts[0],maxT=ts.at(-1),X=t=>L+(t-minT)/(maxT-minT||1)*(W-L-Rt),colour={hedge:SECTOR.state,speculative:SECTOR.world,Ponzi:ink.dn};
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('role','img');svg.setAttribute('aria-label','Financing position of business over time');
+  ['baseline','scenario'].forEach((c,row)=>{const f=R.cases[c].financing,y=6+row*22;CH.svgNode(svg,'text',{x:0,y:y+12},caseName(c));
+    f.forEach((x,k)=>{const x0=X(x.t),x1=k+1<f.length?X(f[k+1].t):x0+2;CH.svgNode(svg,'rect',{x:x0,y,width:Math.max(x1-x0+.4,.6),height:16,fill:colour[x.position]});});});
+  CH.svgNode(svg,'line',{x1:X(ts[i]),x2:X(ts[i]),y1:2,y2:50,stroke:ink.ink,'stroke-width':1.2});
+  for(const t of [minT,...CH.ticks(minT,maxT,4).filter(t=>t>minT&&t<maxT),maxT])CH.svgNode(svg,'text',{x:X(t),y:62,'text-anchor':'middle'},CH.number(t,2));
+  const legend=el('div',{class:'flow-legend'});for(const[name,key]of [['Hedge: retained funds cover investment','hedge'],['Speculative: they cover interest, not investment','speculative'],['Ponzi: they do not cover interest','Ponzi']]){const item=el('span'),chip=el('i');chip.style.background=colour[key];item.append(chip,document.createTextNode(name));legend.append(item);}
+  const strip=el('div',{class:'strip'});strip.append(svg);put('financing-strip',[el('h4',{},'Financing position of business, by year'),strip,legend]);
+  const fb=R.cases.baseline.financing[i],fs=R.cases.scenario.financing[i],nb=R.cases.baseline.norms,ns=R.cases.scenario.norms,years=x=>known(x)?fmt(x,1)+' yrs':'Unavailable';
+  put('financing-table',[table(['Business finance, year '+fmt(current().t,2),'Reference','Alternative'],[['Position',fb.position,fs.position],['Retained funds / investment',rate(fb.internal_finance,0),rate(fs.internal_finance,0)],['Cash flow / interest',times(fb.interest_cover,1),times(fs.interest_cover,1)],['Net debt / capital at replacement cost',times(fb.gearing),times(fs.gearing)],['Spread added for gearing',points(fb.risk_spread),points(fs.risk_spread)],['Net new borrowing / GDP',rate(fb.borrowing,1),rate(fs.borrowing,1)]])]);
+  put('norms-table',[table(['Stocks against flows, year '+fmt(current().t,2),'Reference','Alternative'],[['Wage households: liquid wealth / income',years(nb.rows[i].worker),years(ns.rows[i].worker)],['Their norm, (1 − spending share) / wealth share',years(nb.worker_norm),years(ns.worker_norm)],['Asset households: deposits / income',years(nb.rows[i].owner),years(ns.rows[i].owner)],['Their norm',years(nb.owner_norm),years(ns.owner_norm)],
+    ['Private net financial assets / GDP',times(nb.rows[i].private_assets),times(ns.rows[i].private_assets)],['= Public net liabilities / GDP',times(nb.rows[i].public_liabilities),times(ns.rows[i].public_liabilities)],['+ Net foreign assets / GDP',times(nb.rows[i].foreign_assets),times(ns.rows[i].foreign_assets)]]),
+    el('p',{class:'chart-note'},'While a group’s wealth is below its norm it saves, and another sector must run the matching deficit. Private net financial assets equal public net liabilities plus net foreign assets, to the last unit.')]);
+}
+
+let bands=null,bandsKey='';
+function renderSystem(){
+  const loops=result.dynamics?.loops;
+  if(loops){const t=el('table',{class:'loop-table'}),head=el('thead'),h=el('tr'),body=el('tbody'),first=loops.find(l=>l.effects)?.effects||[];
+    for(const x of ['Loop on the alternative path','Chain of causes',...first.flatMap(e=>['Output, year '+fmt(e.t,0),'Quote, year '+fmt(e.t,0)])])h.append(el('th',{scope:'col'},x));head.append(h);t.append(head,body);
+    for(const l of loops){const tr=el('tr',{class:l.present?'on':'off'}),name=el('th',{scope:'row'});name.append(el('span',{class:'polarity',title:l.polarity==='R'?'Reinforcing':'Balancing'},l.polarity),document.createTextNode(l.name));
+      const chain=el('td',{class:'chain-cell'}),span=el('span',{class:'chain'});l.chain.forEach(([node,sign])=>{span.append(document.createTextNode(node));if(sign)span.append(el('b',sign==='−'?{class:'minus'}:{},' →'+sign+' '));});chain.append(span);tr.append(name,chain);
+      if(l.effects)for(const e of l.effects){tr.append(el('td',{class:tone(e.real_gdp*100,1)},signed(e.real_gdp*100,1,'%')),el('td',{class:known(e.market_value)?tone(e.market_value*100,1):'quiet'},known(e.market_value)?signed(e.market_value*100,1,'%'):'Unavailable'));}
+      else{const cell=el('td',{class:'t',colspan:Math.max(1,first.length*2)},l.present?l.reason:'Off');tr.append(cell);}
+      body.append(tr);}
+    put('loop-table',[t,el('p',{class:'chart-note'},'R reinforces, B balances. Each figure is the path with the loop less the path without it: what the loop adds to output and to the quoted value. Loops interact, so the figures do not sum.')]);
+  }else put('loop-table',[note('Start the Python launcher to analyse the loops.')]);
+  if(!bands){put('sensitivity-charts',[]);$('sensitivity-status').textContent='Each run draws every nonzero behavioural coefficient afresh. It takes a few seconds.';return;}
+  const p='sensitivity-charts',ink=CH.INK,chart=(title,key,pct)=>seriesChart({parent:p,title,unit:pct?'Annual rate or share':'Model units',t:bands.t,pct,band:true,
+    series:[{name:'5th to 95th percentile',band:{upper:bands.bands[key]['0.95'],lower:bands.bands[key]['0.05']},colour:ink.brass,opacity:.14},{name:'25th to 75th',band:{upper:bands.bands[key]['0.75'],lower:bands.bands[key]['0.25']},colour:ink.brass,opacity:.3},
+      {name:'Median',values:bands.bands[key]['0.5'],colour:ink.brass,dash:'6 4'},{name:'Alternative',values:bands.central[key],colour:ink.ink}]});
+  put(p,[chart('Real output','real_gdp'),chart('Capacity in use','utilisation',true),chart('Inflation','inflation',true),chart('Policy rate','policy_rate',true),chart('Net corporate earnings','earnings'),chart('Quoted value / GDP','quoted_cap_gdp')]);
+  $('sensitivity-status').textContent=bands.completed+' of '+bands.runs+' paths completed, each of '+bands.keys.length+' coefficients within ±'+fmt(bands.spread*100,0)+'%.'+(bands.failed?' '+bands.failed+' left the model’s domain ('+bands.reasons[0]+')':'')+(bandsKey!==key()?' Inputs have changed since these bands were drawn.':'')+' '+bands.note;
+}
+async function runSensitivity(){
+  if(!connected){message('Start the Python launcher to run sensitivity paths.',true);return;}
+  const button=$('run-sensitivity');button.disabled=true;$('sensitivity-status').textContent='Running 120 paths…';
+  try{const sent=key();bands=await post('/api/sensitivity',{parameters:policy,shocks,runs:120,spread:Number($('sensitivity-spread').value)});bandsKey=sent;renderSystem();}
+  catch(e){$('sensitivity-status').textContent=e.message;}finally{button.disabled=false;}
+}
+
 function renderReconcile(){
   const R=result.reconciliation;
   document.querySelectorAll('[data-reconcile-case]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.reconcileCase===reconcileCase)));
   if(!R){put('tape',[note('This saved example predates the reconciliation. Start the Python launcher to compute it.')]);return;}
-  renderKnobs();renderFlow(R);renderSimulation();renderTape(R);renderAnchors(R);renderReadings(R);renderEquityBridge(R);renderProfitBridge(R);renderRates(R);renderCapital(R);renderWealthBridge(R);
-  const parts=[['profit sources','profit_sources'],['liquid wealth','liquid_wealth'],['yield split','fisher']].map(([name,k])=>name+' '+['baseline','scenario'].map(c=>{const v=R.cases[c].residuals[k];return v==null?'not computed':v.toExponential(1);}).join(' / '));
+  renderKnobs();renderFlow(R);renderSimulation();renderTape(R);renderAnchors(R);renderReadings(R);renderEquityBridge(R);renderProfitBridge(R);renderRates(R);renderCapital(R);renderWealthBridge(R);renderFrontier(R);renderReturns(R);renderKalecki(R);renderBalances(R);renderSystem();
+  const parts=[['profit sources','profit_sources'],['class profits','class_profits'],['liquid wealth','liquid_wealth'],['yield split','fisher'],['frontier','frontier'],['q','q_identity'],['degree of monopoly','degree_of_monopoly'],['three balances','three_balances'],['private assets','private_assets']].map(([name,k])=>name+' '+['baseline','scenario'].map(c=>{const v=R.cases[c].residuals[k];return v==null?'not computed':v.toExponential(1);}).join(' / '));
   $('reconcile-residuals').textContent='Largest identity residuals across each path, reference / alternative: '+parts.join('; ')+'. Model currency units and rate fractions.';
 }
 
@@ -278,4 +418,5 @@ function initReconcile(){
   $('tape-anchors').addEventListener('click',()=>{const items=(result.reconciliation?.anchors.items||[]).filter(a=>a.status==='ready');if(!items.length){message('The tape offers no opening value this model can take.',true);return;}
     remember();for(const a of items){base[a.parameter]=a.value;policy[a.parameter]=a.value;}selectedArchetype='custom';renderControls();dirty();message(items.length+' opening assumptions taken from the tape for both paths. Run comparison to see the reconciled start.');run();});
   $('open-data').addEventListener('click',()=>switchView('data'));
+  $('run-sensitivity').addEventListener('click',runSensitivity);
 }

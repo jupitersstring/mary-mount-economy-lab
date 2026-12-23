@@ -1,5 +1,5 @@
 {
-  "version": "2.1.0",
+  "version": "2.2.0",
   "parameters": {
     "years": 15,
     "dt": 0.125,
@@ -95,7 +95,14 @@
     "market_extrapolation": 0.5,
     "market_duration": 15,
     "equity_wealth_mpc": 0,
-    "q_investment_response": 0
+    "q_investment_response": 0,
+    "liquidity_weight": 0,
+    "portfolio_return_response": 5,
+    "increasing_risk": 0,
+    "profit_investment_response": 0,
+    "wage_pressure": 0,
+    "interest_markup_response": 0,
+    "fiscal_gap_response": 0
   },
   "scenario_parameters": {
     "years": 15,
@@ -192,7 +199,14 @@
     "market_extrapolation": 0.5,
     "market_duration": 15,
     "equity_wealth_mpc": 0,
-    "q_investment_response": 0
+    "q_investment_response": 0,
+    "liquidity_weight": 0,
+    "portfolio_return_response": 5,
+    "increasing_risk": 0,
+    "profit_investment_response": 0,
+    "wage_pressure": 0,
+    "interest_markup_response": 0,
+    "fiscal_gap_response": 0
   },
   "shocks": [
     {

@@ -24,7 +24,8 @@ function prepare(runs,getter,options={}){
 function ticks(low,high,count=4){
   if(!finite(low)||!finite(high))return [];
   if(low>high)[low,high]=[high,low];
-  if(low===high){const pad=Math.max(Math.abs(low)*.05,1);low-=pad;high+=pad;}
+  // A range that is constant to rounding error has no step of its own: open it by a twentieth of its level.
+  if(high-low<=1e-9*Math.max(1,Math.abs(low),Math.abs(high))){const pad=Math.abs(low)>0?Math.abs(low)*.05:1;low-=pad;high+=pad;}
   const rough=(high-low)/Math.max(1,count),power=10**Math.floor(Math.log10(rough)),f=rough/power;
   const step=(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*power;
   const start=Math.floor(low/step)*step,end=Math.ceil(high/step)*step;

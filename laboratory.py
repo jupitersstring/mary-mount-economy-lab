@@ -4,6 +4,7 @@ import model
 import finance
 import archetypes
 import reconcile
+import dynamics
 
 
 def analyse(parameters=None,shocks=None,issuer_settings=None,scenario_parameters=None,market=None,snapshot=None):
@@ -32,7 +33,8 @@ def analyse(parameters=None,shocks=None,issuer_settings=None,scenario_parameters
     result['thought_experiments']=finance.thought_experiments(result['scenario'],p)
     result['monetary_plans']=finance.monetary_plans(result['scenario'],p)
     result['issuer_settings']=p
-    result['reconciliation']=reconcile.build(result,snapshot,market)
+    result['reconciliation']=reconcile.build(result,snapshot,market,p['revenue_to_value_added'])
+    result['dynamics']=dict(loops=dynamics.knockout(result['scenario']))
     result['version']=model.VERSION
     return result
 

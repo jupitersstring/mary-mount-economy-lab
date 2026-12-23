@@ -8,7 +8,7 @@ Only the Python standard library is required.
 """
 import math
 
-VERSION = "2.1.0"
+VERSION = "2.2.0"
 # name, default, minimum, maximum, display unit, group, explanation
 SPECS = [
     ("years", 15, 1, 40, "years", "Run", "Simulation and conditional valuation horizon."),
@@ -113,6 +113,17 @@ SPECS += [
     ('market_duration',15,1,40,'years','Market pricing','Semi-elasticity of the quoted multiple to required return less perceived growth; an assumption, not a fitted duration.'),
     ('equity_wealth_mpc',0,0,.08,'% / year','Market pricing','Household consumption out of quoted equity holdings. Zero keeps the quote a passive mark.'),
     ('q_investment_response',0,0,2,'coefficient','Market pricing','Elasticity of desired investment to Tobin’s q relative to its opening value. Zero disables the channel.'),
+    ('liquidity_weight',0,0,1,'fraction','Market pricing','Godley and Lavoie 2007, Tobin 1969: weight of portfolio balance in the value the quote closes on. At one the quote follows household money times a desired equity-to-money ratio; at zero it follows earnings alone.'),
+    ('portfolio_return_response',5,0,40,'coefficient','Market pricing','Semi-elasticity of the desired equity-to-money ratio to the earnings yield less the policy rate, relative to the opening date. It matters only with a positive liquidity weight.'),
+]
+# Distribution, accumulation and finance in the Cambridge and Kalecki-Levy tradition. Each coefficient is a
+# stated behavioural assumption and defaults to zero, which leaves every path exactly as it was without it.
+SPECS += [
+    ('increasing_risk',0,0,.3,'coefficient','Distribution & accumulation','Kalecki 1937, Minsky: extra business borrowing spread per unit of gearing (net debt / capital at replacement cost) above its opening level. Zero disables the channel.'),
+    ('profit_investment_response',0,0,2,'coefficient','Distribution & accumulation','Kalecki, Robinson, Steindl: elasticity of desired investment to the rate of profit on capital relative to its opening value. Zero disables the channel.'),
+    ('wage_pressure',0,0,1,'coefficient','Distribution & accumulation','Kalecki 1943, Goodwin 1967: fall in the target surplus share per unit of capacity use above normal, as tight labour markets strengthen wage claims.'),
+    ('interest_markup_response',0,0,2,'coefficient','Distribution & accumulation','Sraffa 1960, Pivetti 1991: rise in the target surplus share per unit of real lending rate above the assumed natural rate; the money rate of interest as a regulator of the markup.'),
+    ('fiscal_gap_response',0,0,3,'coefficient','Fiscal policy','Kalecki 1943, Lerner 1943: proportional cut in government purchases per unit of capacity use above normal, and rise below it. Zero keeps purchases on their trend.'),
 ]
 SCHEMA = {s[0]: dict(default=s[1], minimum=s[2], maximum=s[3], unit=s[4], group=s[5], help=s[6]) for s in SPECS}
 DEFAULTS = {k: s['default'] for k, s in SCHEMA.items()}
@@ -232,7 +243,9 @@ def flows(p, state, t, capacity, opening=None):
     if not .02 <= retired <= .65:
         raise ModelError(f'Year {t:g}: the retired share left the stated 2–65% demographic domain.')
     trend=math.exp(p['fiscal_real_growth']*t)
-    G=100*p['government_share']*trend*P
+    trend_purchases=100*p['government_share']*trend*P
+    # Functional finance: purchases lean against the gap between capacity in use and its normal level.
+    purchases=lambda Y:trend_purchases*(1-p['fiscal_gap_response']*(Y/P/capacity/p['normal_utilisation']-1))
     general_transfers=100*p['transfer_share']*trend*P
     pension=100*p['pension_share']*(L/opening['labour'])*(retired/opening['retired_fraction'])*P
     Tr=general_transfers+pension
@@ -241,7 +254,11 @@ def flows(p, state, t, capacity, opening=None):
     NX=100*p['net_export_share']*trend*P
     Ip=I*P
     dep=p['depreciation']*(K+knowledge)*P
-    interest_f=rate*Q+(p['credit_spread']+p['sovereign_spread'])*max(Q,0)
+    # The principle of increasing risk: lenders charge more as gearing rises above where the run began.
+    capital_value=P*(K+knowledge)
+    gearing=Q/capital_value
+    risk_spread=p['increasing_risk']*max(0,gearing-opening['firm_net_debt']/opening['private_capital'])
+    interest_f=rate*Q+(p['credit_spread']+p['sovereign_spread']+risk_spread)*max(Q,0)
     interest_h=(rate+p['household_credit_spread'])*H
     interest_g=(rate+p['sovereign_spread'])*B
     reserves=p['reserve_backing']*(Dw+Do)
@@ -288,7 +305,7 @@ def flows(p, state, t, capacity, opening=None):
 
     def gap(Y):
         f=at(Y)
-        return Y-f['cw']-f['co']-Ip-G-NX
+        return Y-f['cw']-f['co']-Ip-purchases(Y)-NX
     low,high=0.,100*P
     if gap(0)>=0:
         raise ModelError(f'Year {t:g}: no positive goods-market solution. Check net exports, debt service and demand assumptions.')
@@ -300,14 +317,16 @@ def flows(p, state, t, capacity, opening=None):
         mid=(low+high)/2
         if gap(mid)>0:high=mid
         else:low=mid
-    Y=(low+high)/2;f=at(Y)
+    Y=(low+high)/2;f=at(Y);G=purchases(Y)
+    if G<0:
+        raise ModelError(f'Year {t:g}: the fiscal response to capacity use would make government purchases negative.')
     sf=f['gross_surplus']-interest_f-f['tax_f']-f['dividend']
     revenues=f['tax_w']+f['tax_f']+f['tax_o']+wealth_tax_w+wealth_tax_o+f['tax_land']+f['rent_public']+f['div_g']+interest_t
     deficit=G+Tr+interest_g+interest_r-revenues
     sw,so=f['yd_w']-f['cw'],f['yd_o']-f['co']
     real_y=Y/P;util=real_y/capacity
     inflation=pe+p['price_response']*(util/p['normal_utilisation']-1)
-    loan_rate=rate+p['credit_spread']+p['sovereign_spread']
+    loan_rate=rate+p['credit_spread']+p['sovereign_spread']+risk_spread
     real_loan=(1+loan_rate)/(1+pe)-1
     workforce=L*((1-retired)/(1-DEFAULTS['retired_fraction']))*(p['participation']/DEFAULTS['participation'])
     employment=min(1.,util/p['normal_utilisation'])
@@ -352,7 +371,10 @@ def flows(p, state, t, capacity, opening=None):
              worker_equity_fraction=p['worker_equity_fraction'],public_equity_fraction=p['public_equity_fraction'],
              worker_land_value=f['rent_w']/p['land_cap_rate'],owner_land_value=f['rent_o']/p['land_cap_rate'],
              public_land_value=f['rent_public']/p['land_cap_rate'],
-             equity_spending=equity_spend_w+equity_spend_o)
+             equity_spending=equity_spend_w+equity_spend_o,
+             gearing=gearing,risk_spread=risk_spread,fiscal_lean=G-trend_purchases,wage_share=f['wages']/Y,
+             profit_rate=(f['gross_surplus']-dep)/capital_value,
+             private_debt_gdp=(Q+H)/Y,credit_flow_gdp=(Ip-sf+borrowing)/Y,debt_service_gdp=(interest_f+interest_h)/Y)
     f['goods_residual']=Y-f['cw']-f['co']-Ip-G-NX
     f['sector_residual']=sw+so+(sf-Ip)-deficit-NX
     f['bank_residual']=B+Q+H+N+reserves-treasury-Dw-Do
@@ -404,7 +426,7 @@ def simulate(config=None, shocks=None):
            D*p['worker_wealth_fraction'],D*(1-p['worker_wealth_fraction']),
            100*p['investment_share'],p['inflation_target'],p['policy_base'],p['profit_share'],0.,
            p['weekly_hours'],p['household_debt'],0.,p['retired_fraction'],None,None,None]
-    rows=[];max_stock_flow_error=0.;market_error=None;q_open=None
+    rows=[];max_stock_flow_error=0.;market_error=None;q_open=None;profit_open=None;money_open=None
     for i in range(n+1):
         t=i*dt;q=effective(p,shocks,t)
         P,K,J,L,A,B,Q,N,Dw,Do,I,pe,rate,theta,S,h,H,knowledge,retired=state[:19]
@@ -420,31 +442,50 @@ def simulate(config=None, shocks=None):
             anchor=market_anchor(q);opening_flows=flows(dict(q,equity_wealth_mpc=0),state,t,capacity,p)
             if anchor is None:market_error='The terminal growth, return on equity and required return give the quote no normalised multiple.'
             elif opening_flows['earnings']<=0:market_error='Opening earnings are non-positive: a quote needs a recovery or liquidation model.'
-            else:state[19:22]=[opening_flows['earnings']*indicated_multiple(q,anchor,opening_flows['cost_of_equity'],anchor['growth']),opening_flows['earnings'],anchor['growth']]
+            else:
+                state[19:22]=[opening_flows['earnings']*indicated_multiple(q,anchor,opening_flows['cost_of_equity'],anchor['growth']),opening_flows['earnings'],anchor['growth']]
+                # Portfolio balance opens where the quote opens: households' equity-to-money ratio and the yield spread they accept.
+                money_open=(state[19]/(Dw+Do),opening_flows['earnings']/state[19]-opening_flows['policy_rate'])
         f=flows(q,state,t,capacity,p)
         if not all(math.isfinite(v) for v in f.values()) or abs(f['inflation'])>1 or f['nominal_gdp']>1e10:
             raise ModelError(f'Year {t:g}: extreme inflation or scale leaves the model domain.')
         M,perceived,growth=state[19:22]
-        f.update(market_value=M,perceived_earnings=perceived,perceived_growth=growth,
+        portfolio=None
+        if M is not None and M>0:
+            reach=q['portfolio_return_response']*(f['earnings']/M-f['policy_rate']-money_open[1])
+            if abs(reach)<50:portfolio=money_open[0]*math.exp(reach)*(Dw+Do)
+        f.update(market_value=M,perceived_earnings=perceived,perceived_growth=growth,portfolio_value=portfolio,
+                 equity_money_ratio=None if M is None else M/(Dw+Do),
                  market_pe=M/f['earnings'] if M is not None and f['earnings']>0 else None,
                  quoted_cap_gdp=None if M is None else M/f['nominal_gdp'],
                  tobin_q=None if M is None else (M+Q)/(P*(K+knowledge)))
         rows.append(f)
-        if i==0:q_open=f['tobin_q']
+        if i==0:q_open=f['tobin_q'];profit_open=f['profit_rate']
+        # Distribution: tight labour markets press the surplus share down; dear money presses it up.
+        target_share=q['profit_share']-q['wage_pressure']*(f['utilisation']/q['normal_utilisation']-1)+q['interest_markup_response']*f['rate_gap']
+        f['target_profit_share']=target_share
+        if not max(SCHEMA['profit_share']['minimum'],q['land_rent_share'])<=target_share<=SCHEMA['profit_share']['maximum']:
+            raise ModelError(f'Year {t:g}: wage pressure and the interest markup take the target surplus share outside its 12–65% domain. No clipping was substituted.')
         if i==n:break
         desired=q['investment_share']*capacity*q['normal_utilisation']*math.exp(-q['interest_sensitivity']*f['rate_gap']+q['accelerator']*(f['utilisation']/q['normal_utilisation']-1))
         if q['q_investment_response']>0:
             if f['tobin_q'] is None or f['tobin_q']<=0 or not q_open or q_open<=0:
                 raise ModelError(f'Year {t:g}: the investment response to Tobin’s q needs a positive quoted enterprise value throughout.')
             desired*=(f['tobin_q']/q_open)**q['q_investment_response']
+        if q['profit_investment_response']>0:
+            if f['profit_rate']<=0 or profit_open<=0:
+                raise ModelError(f'Year {t:g}: the investment response to profitability needs a positive rate of profit on capital.')
+            desired*=(f['profit_rate']/profit_open)**q['profit_investment_response']
         if M is not None:
             anchor=market_anchor(q)
-            if anchor is None or perceived<=0:
-                market_error=f'The quote is withdrawn after year {t:g}: '+('the terminal closure has no normalised multiple.' if anchor is None else 'perceived earnings are non-positive, which needs a recovery or liquidation model.')
+            if anchor is None or perceived<=0 or M<=0 or (q['liquidity_weight']>0 and portfolio is None):
+                market_error=f'The quote is withdrawn after year {t:g}: '+('the terminal closure has no normalised multiple.' if anchor is None else 'perceived earnings or the quote are non-positive, which needs a recovery or liquidation model.')
                 market_next=[None,None,None]
             else:
                 realised=anchor['growth'] if i==0 else math.log(f['nominal_gdp']/rows[-2]['nominal_gdp'])/dt
-                market_next=[relaxation(M,perceived*indicated_multiple(q,anchor,f['cost_of_equity'],growth),dt,q['market_delay']),
+                indicated=perceived*indicated_multiple(q,anchor,f['cost_of_equity'],growth)
+                if q['liquidity_weight']>0:indicated=(1-q['liquidity_weight'])*indicated+q['liquidity_weight']*portfolio
+                market_next=[relaxation(M,indicated,dt,q['market_delay']),
                              relaxation(perceived,f['earnings'],dt,q['earnings_perception_delay']),
                              relaxation(growth,(1-q['market_extrapolation'])*anchor['growth']+q['market_extrapolation']*realised,dt,q['growth_perception_delay'])]
         else:market_next=[None,None,None]
@@ -459,7 +500,7 @@ def simulate(config=None, shocks=None):
                B+deltaB,Q+deltaQ,N+deltaN,Dw+deltaDw,Do+deltaDo,
                relaxation(I,desired,dt,q['investment_delay']),
                relaxation(pe,(1-q['expectation_anchor'])*f['inflation']+q['expectation_anchor']*q['inflation_target'],dt,q['expectation_delay']),
-               relaxation(rate,target_rate,dt,q['policy_delay']),relaxation(theta,q['profit_share'],dt,q['wage_delay']),
+               relaxation(rate,target_rate,dt,q['policy_delay']),relaxation(theta,target_share,dt,q['wage_delay']),
                relaxation(S,q['sentiment_target'],dt,q['sentiment_delay']),
                relaxation(h,f['desired_hours'],dt,q['hours_adjustment']),H+deltaH,
                knowledge+(q['innovation_share']*I-q['depreciation']*knowledge)*dt,
@@ -487,6 +528,9 @@ def simulate(config=None, shocks=None):
     if p['reserve_backing']>0:warnings.append('Reserve backing uses matched, accommodating Treasury credit. This is not a replication of Fisher or the Benes–Kumhof DSGE; compare their separate transition ledgers.')
     if error:warnings.append(error)
     if market_error:warnings.append(market_error)
+    school=('increasing_risk','profit_investment_response','wage_pressure','interest_markup_response','fiscal_gap_response')
+    if any(p[k]>0 for k in school) or any(s['parameter'] in school for s in shocks):
+        warnings.append('Distribution, accumulation or the budget responds on this path through coefficients drawn from Kalecki, Sraffa, Goodwin and Lerner. They are stated behavioural assumptions, not estimates.')
     if any(x['equity_spending']>0 for x in rows) or p['q_investment_response']>0 or any(s['parameter']=='q_investment_response' for s in shocks):
         warnings.append('The quoted market feeds back into spending or investment on this path. The channel is a stated behavioural assumption, not an estimate.')
     diagnostics={k:max(abs(f[k]) for f in rows) for k in ('goods_residual','sector_residual','bank_residual')}

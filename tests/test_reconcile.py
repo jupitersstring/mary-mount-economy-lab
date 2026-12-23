@@ -15,7 +15,7 @@ import model
 import reconcile
 
 PULSE=[dict(parameter='government_share',amount=.02,start=2,end=5,shape='pulse')]
-MARKET_KEYS={'market_value','perceived_earnings','perceived_growth','market_pe','quoted_cap_gdp','tobin_q','valuation_gap'}
+MARKET_KEYS={'market_value','perceived_earnings','perceived_growth','market_pe','quoted_cap_gdp','tobin_q','valuation_gap','portfolio_value','equity_money_ratio'}
 
 
 def series(key,observations):

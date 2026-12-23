@@ -406,22 +406,202 @@ def _anchors(parameters, t):
                 note='Anchors change opening assumptions only. They do not fit behaviour, and the path after the opening date remains the model’s own.')
 
 
-def build(result, snapshot=None, entered=None):
+CLASS_LABELS = ['Gross investment', 'Asset households’ consumption', 'Government deficit', 'Net exports', 'Less wage households’ saving']
+
+
+def class_profits(f):
+    """Kalecki's form: the property class's income is what it spends, plus the deficit and export surplus, less
+    what wage earners save. Property income here is gross retained profit plus asset households' disposable income."""
+    parts = [f['investment'], f['co'], f['deficit'], f['net_exports'], -f['worker_saving']]
+    income = f['firm_saving'] + f['yd_o']
+    return dict(parts=parts, income=income, residual=sum(parts) - income)
+
+
+def distribution(run):
+    """Sraffa's frontier and the rates that meet on it.
+
+    R is the maximum rate of profit: net income over capital at replacement cost, were wages nothing. With w the
+    wage share of net income, the rate of profit on all property income is r = R(1 - w), exactly. The business
+    earns its after-tax operating profit on capital; the market requires a return on what it pays for the same
+    business; the two differ by Tobin's q, exactly. The wage share the market's required return would leave is
+    the frontier read the other way, holding tax and land rent: a reading, not a forecast.
+    """
+    out = []
+    for f in run['rows']:
+        capital = f['price'] * (f['private_capital'] + f['knowledge_capital'])
+        net = f['nominal_gdp'] - f['depreciation']
+        ceiling, wage = net / capital, f['wages'] / net
+        operating = f['earnings'] + f['firm_interest']          # after tax, before interest: owed to all financiers
+        business = None if f['market_value'] is None else f['market_value'] + f['firm_net_debt']
+        priced = business is not None and business > 0
+        required = (f['market_value'] * f['cost_of_equity'] + f['firm_net_debt'] * f['loan_rate']) / business if priced else None
+        out.append(dict(
+            t=f['t'], maximum=ceiling, wage_share=wage, profit_rate=(net - f['wages']) / capital,
+            frontier_residual=(net - f['wages']) / capital - ceiling * (1 - wage),
+            return_on_capital=operating / capital, required=required,
+            yield_on_value=operating / business if priced else None, q=f['tobin_q'],
+            q_residual=operating / capital - f['tobin_q'] * operating / business if priced else None,
+            wage_share_allowed=None if required is None else 1 - (required * capital + f['tax_f'] + f['rent']) / net))
+    return out
+
+
+def rates_of_return(run, t):
+    """Own rates, side by side: what money, bonds, capital and shares each return in the same year."""
+    rows, out = run['rows'], []
+    year = max(1, round(1 / run['parameters']['dt']))   # growth over the past year, so one step's jump is not annualised
+    for i, f in enumerate(rows):
+        capital = f['price'] * (f['private_capital'] + f['knowledge_capital'])
+        net_worth = capital - f['firm_net_debt']
+        growth = None if i < year else math.log(f['nominal_gdp'] / rows[i - year]['nominal_gdp']) / (f['t'] - rows[i - year]['t'])
+        out.append(dict(
+            t=f['t'], policy=f['policy_rate'], long_yield=f['risk_free_yield'], loan=f['loan_rate'], equity_required=f['cost_of_equity'],
+            capital=(f['earnings'] + f['firm_interest']) / capital,
+            net_worth=f['earnings'] / net_worth if net_worth > 0 else None,
+            quoted_yield=None if f['market_value'] is None or f['market_value'] <= 0 else f['earnings'] / f['market_value'],
+            foresight_yield=None if not f['equity_value'] or f['equity_value'] <= 0 else f['earnings'] / f['equity_value'],
+            growth=growth, inflation=f['inflation']))
+    value, profits, q = _value(t, 'equity_gdp'), _value(t, 'profit_gdp'), _value(t, 'equity_q')
+    earnings_yield = None if value is None or profits is None else profits / value
+    observed = dict(policy=_value(t, 'policy_rate'), long_yield=_value(t, 'nominal_10y'), real_yield=_value(t, 'real_10y'),
+                    quoted_yield=earnings_yield, net_worth=None if earnings_yield is None or q is None else earnings_yield * q,
+                    growth=_value(t, 'nominal_growth'), inflation=_value(t, 'inflation'))
+    return dict(rows=out, observed=observed)
+
+
+def monopoly(run, turnover):
+    """Kalecki's degree of monopoly: the markup k of price over prime cost, and the ratio j of materials to wages,
+    fix the wage share of value added at 1 / (1 + (k - 1)(j + 1)). Sales rest on the stated turnover assumption."""
+    out = []
+    for f in run['rows']:
+        added = f['nominal_gdp'] - f['rent']
+        sales = turnover * added
+        materials = sales - added
+        markup, ratio, wage = sales / (f['wages'] + materials), materials / f['wages'], f['wages'] / added
+        out.append(dict(t=f['t'], markup=markup, materials_to_wages=ratio, wage_share=wage,
+                        residual=wage - 1 / (1 + (markup - 1) * (ratio + 1))))
+    return out
+
+
+def markup_for_profits(f, turnover, profits_gdp):
+    """The markup at which after-tax earnings / GDP would be profits_gdp, holding depreciation, interest, land rent,
+    the effective tax rate and the turnover assumption at their opening values."""
+    if profits_gdp is None:
+        return None
+    before = f['gross_surplus'] - f['depreciation'] - f['firm_interest']
+    if before <= 0 or f['tax_f'] >= before:
+        return None
+    surplus = profits_gdp * f['nominal_gdp'] / (1 - f['tax_f'] / before) + f['depreciation'] + f['firm_interest']
+    added = f['nominal_gdp'] - f['rent']
+    wages = added - surplus
+    if wages <= 0:
+        return None
+    return dict(markup=turnover * added / (wages + turnover * added - added), wage_share=wages / added, surplus_share=surplus / f['nominal_gdp'])
+
+
+def balances(run):
+    """Godley's three balances as shares of GDP. They sum to zero in every period."""
+    out = []
+    for f in run['rows']:
+        y = f['nominal_gdp']
+        private = f['worker_saving'] + f['owner_saving'] + f['firm_net_lending']
+        out.append(dict(t=f['t'], private=private / y, households=(f['worker_saving'] + f['owner_saving']) / y, business=f['firm_net_lending'] / y,
+                        government=f['government_balance'] / y, foreign=f['foreign_balance'] / y,
+                        residual=(private + f['government_balance'] + f['foreign_balance']) / y))
+    return out
+
+
+def financing(run):
+    """Minsky's three positions read from the business sector's cash flow: hedge when retained funds cover
+    investment, speculative when they cover interest but not investment, Ponzi when they do not cover interest."""
+    out = []
+    for f in run['rows']:
+        cash = f['gross_surplus'] - f['tax_f']                   # before interest and distributions
+        position = 'Ponzi' if cash < f['firm_interest'] else 'speculative' if f['firm_saving'] < f['investment'] else 'hedge'
+        out.append(dict(t=f['t'], position=position, internal_finance=f['firm_saving'] / f['investment'] if f['investment'] > 0 else None,
+                        interest_cover=cash / f['firm_interest'] if f['firm_interest'] > 0 else None,
+                        gearing=f['gearing'], risk_spread=f['risk_spread'], borrowing=(f['investment'] - f['firm_saving']) / f['nominal_gdp']))
+    return out
+
+
+def demand_regime(run, step=.01):
+    """Bhaduri and Marglin's question put to the model: raise the surplus share by one point and rerun the path.
+    Demand is wage-led where capacity use falls, profit-led where it rises. The answer belongs to this parameter
+    set and horizon only."""
+    p = dict(run['parameters'])
+    if p['profit_share'] + step > model.SCHEMA['profit_share']['maximum']:
+        return dict(reason='The surplus share is at the top of its range, so the test has no room.')
+    try:
+        other = model.simulate(dict(p, profit_share=p['profit_share'] + step), run['shocks'])
+    except model.ModelError as error:
+        return dict(reason='With the surplus share one point higher the path fails: ' + str(error))
+    rows, moved, last = run['rows'], other['rows'], len(run['rows']) - 1
+    marks = sorted({min(last, round(5 / p['dt'])), last})
+    change = lambda a, b: None if a is None or b is None or a <= 0 else b / a - 1
+    at = [dict(t=rows[i]['t'], utilisation=moved[i]['utilisation'] - rows[i]['utilisation'], output=change(rows[i]['real_gdp'], moved[i]['real_gdp']),
+               investment=change(rows[i]['investment'] / rows[i]['price'], moved[i]['investment'] / moved[i]['price']),
+               earnings=change(rows[i]['earnings'], moved[i]['earnings']), profit_rate=moved[i]['profit_rate'] - rows[i]['profit_rate']) for i in marks]
+    value = None if run['valuation'] is None or other['valuation'] is None else other['valuation']['value'] / run['valuation']['value'] - 1
+    first = at[0]
+    return dict(step=step, at=at, value=value, reason=None,
+                demand='wage-led' if first['utilisation'] < 0 else 'profit-led',
+                paradox_of_costs=first['earnings'] is not None and first['earnings'] < 0)
+
+
+def norms(run):
+    """Godley's stock-flow norm. Spending alpha1 of income and alpha2 of wealth implies a desired wealth-to-income
+    ratio of (1 - alpha1) / alpha2; while wealth is below it a group saves, and some other sector must be in deficit."""
+    p = run['parameters']
+    norm = lambda mpc: None if p['wealth_mpc'] <= 0 else (1 - mpc) / p['wealth_mpc']
+    out = []
+    for f in run['rows']:
+        y = f['nominal_gdp']
+        out.append(dict(t=f['t'], worker=f['worker_net_liquid_wealth'] / f['yd_w'] if f['yd_w'] > 0 else None,
+                        owner=f['owner_deposits'] / f['yd_o'] if f['yd_o'] > 0 else None,
+                        private_assets=(f['deposits'] - f['household_debt'] - f['firm_net_debt']) / y,
+                        public_liabilities=f['public_net_liability_gdp'], foreign_assets=f['net_foreign_assets'] / y,
+                        residual=(f['deposits'] - f['household_debt'] - f['firm_net_debt']) / y - f['public_net_liability_gdp'] - f['net_foreign_assets'] / y))
+    return dict(rows=out, worker_norm=norm(p['worker_mpc']), owner_norm=norm(p['owner_mpc']))
+
+
+def credit(run):
+    """Keen's measures: private debt against income, the flow of new credit that adds to spending, and its change."""
+    rows, out = run['rows'], []
+    year = max(1, round(1 / run['parameters']['dt']))
+    for i, f in enumerate(rows):
+        out.append(dict(t=f['t'], debt=f['private_debt_gdp'], flow=f['credit_flow_gdp'], service=f['debt_service_gdp'],
+                        impulse=None if i < year else f['credit_flow_gdp'] - rows[i - year]['credit_flow_gdp'],
+                        business=f['firm_net_debt'] / f['nominal_gdp'], household=f['household_debt'] / f['nominal_gdp']))
+    return out
+
+
+def build(result, snapshot=None, entered=None, turnover=2):
     """Everything the reconciliation view shows, for the reference and the alternative."""
     t = tape(snapshot, entered)
-    out = dict(tape=t, fields=FIELDS, profit_labels=PROFIT_LABELS, cases={}, anchors=anchors(result['baseline']['parameters'], t),
-               entered=validate_entered(entered))
+    out = dict(tape=t, fields=FIELDS, profit_labels=PROFIT_LABELS, class_labels=CLASS_LABELS, cases={},
+               anchors=anchors(result['baseline']['parameters'], t), entered=validate_entered(entered))
     for key in ('baseline', 'scenario'):
         run = result[key]
         profits = [profit_sources(f) for f in run['rows']]
         wealth = wealth_bridge(run)
         equity = equity_reading(run, t)
         rates = rates_reading(run, t)
+        classes = [class_profits(f) for f in run['rows']]
+        frontier, degree, three, wealth_norms = distribution(run), monopoly(run, turnover), balances(run), norms(run)
         out['cases'][key] = dict(
             profits=dict(parts=[x['parts'] for x in profits], earnings=[x['earnings'] for x in profits]),
+            classes=dict(parts=[x['parts'] for x in classes], income=[x['income'] for x in classes]),
             wealth=wealth, capital=capital(run), equity=equity, rates=rates,
+            distribution=frontier, returns=rates_of_return(run, t), monopoly=degree,
+            markup_required=markup_for_profits(run['rows'][0], turnover, equity['readings']['profits'] if equity['readings'] else None),
+            balances=three, financing=financing(run), demand=demand_regime(run), norms=wealth_norms, credit=credit(run),
             residuals=dict(profit_sources=max(abs(x['residual']) for x in profits),
+                           class_profits=max(abs(x['residual']) for x in classes),
                            liquid_wealth=max(abs(x['liquid_residual']) for x in wealth),
                            equity_steps=None if equity['steps'] is None else abs(equity['step_residual']),
-                           fisher=None if rates['gap']['residual'] is None else abs(rates['gap']['residual'])))
+                           fisher=None if rates['gap']['residual'] is None else abs(rates['gap']['residual']),
+                           frontier=max(abs(x['frontier_residual']) for x in frontier),
+                           q_identity=max((abs(x['q_residual']) for x in frontier if x['q_residual'] is not None), default=None),
+                           degree_of_monopoly=max(abs(x['residual']) for x in degree),
+                           three_balances=max(abs(x['residual']) for x in three),
+                           private_assets=max(abs(x['residual']) for x in wealth_norms['rows'])))
     return out

@@ -16,12 +16,14 @@ An economic systems laboratory connecting fiscal and monetary policy, credit, wo
   - What the market price requires of the economy, read three ways: the equity risk premium alone, growth alone, or profits alone.
   - Five bridges that each close exactly: model value to market price; where profits come from (Kalecki–Levy); the bond yield in its parts; the price of capital (Tobin's q, quoted against foresight value); and household wealth as saved, retained or marked.
   - "Start both paths from the tape", which opens the reference at observed profits, yields and market value at normal capacity use.
+  - Five further panels in the Cambridge and Kalecki–Levy tradition: Sraffa's wage–profit frontier against the market's required return; rates of return side by side; Kalecki's profits by class, degree of monopoly and a wage-led or profit-led test; Godley's three balances and stock-flow norms with Keen's debt measures and Minsky's financing positions; and a system-dynamics register of twelve feedback loops with loop knockout and sensitivity bands.
+- Seven optional mechanisms from that tradition, each off by default: lenders pricing gearing (Kalecki, Minsky), investment following the rate of profit (Kalecki, Robinson, Steindl), wage pressure from tight capacity (Kalecki, Goodwin), the interest rate as a regulator of the markup (Sraffa, Pivetti), a budget that leans against the cycle (Kalecki, Lerner), and portfolio balance in the quoted market (Tobin, Godley and Lavoie).
 - A quoted market inside the model: a stock that closes on perceived earnings, required return and extrapolated growth, with two optional feedback loops to household spending and to investment through q. Both loops are off by default, and at zero every real path is unchanged.
 - A question-led walkthrough, clickable mechanism map, exact earnings/value bridges and plain-language definitions.
 - Per-capita real output, consumption, household income and wealth, corporate earnings and public liabilities, with a population comparison.
 - Interactive charts with values, common-base indices and differences, shock timing, shared year inspection, and CSV/SVG exports.
 - A stock-flow accounting core, transaction matrix and explicit balance-sheet counterparts.
-- Eleven interpretive economic archetypes and six component controls; every assumption has a slider and a number field.
+- Sixteen interpretive economic archetypes, including Kalecki, Sraffa, Godley, Minsky and Keen, and six component controls; every assumption has a slider and a number field.
 - Seventeen experiments with reference and alternative paths, animation and phase plots.
 - Fisher 100% Money and Benes–Kumhof transition illustrations.
 - Corporate P/E, P/S and EV multiples, FCFE reconciliation and a macro-sensitive issuer DCF with explicit financing claims.
@@ -62,7 +64,7 @@ Start the launcher to view these HTML documents in a browser:
 - [Verification](verification.html)
 - [Rights and permissions](permissions.html)
 
-The tests cover accounting, capital formation, ownership, household borrowing, labour choices, reform ledgers, matched valuation ratios, missing claims/FX, terminal conditions, data validation, local HTTP routes, the quoted market and its feedback loops, the tape, every bridge identity, the three readings and the tape anchors. Historical browser replay evidence is distinguished from current checks in `verification.json`.
+The tests cover accounting, capital formation, ownership, household borrowing, labour choices, reform ledgers, matched valuation ratios, missing claims/FX, terminal conditions, data validation, local HTTP routes, the quoted market and its feedback loops, the tape, every bridge identity, the three readings, the tape anchors, the seven optional mechanisms, loop knockout and sensitivity. Historical browser replay evidence is distinguished from current checks in `verification.json`.
 
 ## Look
 

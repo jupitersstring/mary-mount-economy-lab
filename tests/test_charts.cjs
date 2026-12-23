@@ -34,7 +34,7 @@ test('transforms do not mutate stored economic data',()=>{
 });
 test('line paths stop at missing values rather than bridging the gap',()=>{const p=C.path([[0,1],[1,2],[2,null],[3,4]],x=>x,y=>y);assert.equal((p.match(/M/g)||[]).length,2);assert.equal((p.match(/L/g)||[]).length,1);assert.ok(!p.includes('NaN'));});
 test('readable ticks enclose positive, negative, tiny and constant ranges',()=>{
- for(const [low,high]of [[0,1],[-300,-20],[-.0003,.0004],[5,5],[0,0],[1e8,2e8]]){const a=C.ticks(low,high);assert.ok(a[0]<=low&&a.at(-1)>=high);assert.ok(a.length>=2&&a.length<=30);assert.ok(a.every(Number.isFinite));for(let i=1;i<a.length;i++)assert.ok(a[i]>a[i-1]);}
+ for(const [low,high]of [[0,1],[-300,-20],[-.0003,.0004],[5,5],[0,0],[1e8,2e8],[.65,.6500000000000001],[-2,-2]]){const a=C.ticks(low,high);assert.ok(a[0]<=low&&a.at(-1)>=high);assert.ok(a.length>=2&&a.length<=30);assert.ok(a.every(Number.isFinite));for(let i=1;i<a.length;i++)assert.ok(a[i]>a[i-1]);}
 });
 test('year inspection chooses the nearest calculated frame and handles endpoints',()=>{const rows=[{t:0},{t:.125},{t:.25}];assert.equal(C.nearest(rows,.13),1);assert.equal(C.nearest(rows,-1),0);assert.equal(C.nearest(rows,2),2);});
 test('chart data export retains gaps and both cases',()=>{

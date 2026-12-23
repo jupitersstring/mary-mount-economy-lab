@@ -319,3 +319,20 @@ button,.file-button,summary{white-space:nowrap}
 @media(max-width:1000px){.loop-layout{grid-template-columns:minmax(0,1fr)}.knobs{border-right:0;padding-right:0}}
 @media(max-width:760px){.chart-grid.three,.loops{grid-template-columns:minmax(0,1fr)}}
 .field>input[type=range]{display:block;width:100%;height:1.1rem;margin:0}
+
+/* Distribution, finance and the system. */
+.knob-head{font-family:var(--note);font-variant-caps:all-small-caps;letter-spacing:.06em;font-size:1.08rem;font-weight:700;color:var(--ink2);margin:var(--r1) 0 0;padding-top:var(--r2);border-top:var(--rule)}
+.knob-head+.switch{border-top:0}
+.chain{font-family:var(--note);font-size:.92rem;color:var(--ink2);white-space:normal}
+.chain b{font-family:var(--num);font-weight:700;color:var(--ink);padding:0 .15em}
+.chain b.minus{color:var(--dn)}
+td.chain-cell{white-space:normal;text-align:left;font-family:var(--note)}
+.loop-table tr.off th,.loop-table tr.off td{color:var(--ink3)}
+.loop-table th:first-child{width:17%}
+.loop-table .polarity{font-family:var(--num);font-weight:700;margin-right:var(--r2)}
+.loop-table tr.on .polarity{color:var(--brass)}
+.strip{margin:var(--r1) 0}
+.strip svg{display:block;width:100%;height:auto}
+.strip text{font:11px var(--note);fill:var(--ink2)}
+.band-legend i{display:inline-block;width:1.4rem;height:.6rem;margin-right:var(--r3);vertical-align:-.02rem}
+#sensitivity-status{font-family:var(--note);color:var(--ink2);font-size:.92rem;white-space:normal}
