@@ -133,13 +133,13 @@ def profit_sources(f):
 
 
 def wealth_bridge(run):
-    """Household wealth since the opening date: saved out of income, retained by companies, or marked."""
+    """Household wealth since the opening date: saved out of income, received as new base, retained by companies, or marked."""
     rows, p = run['rows'], run['parameters']
     share = 1 - p['public_equity_fraction']
     first = rows[0]
     liquid = lambda f: f['worker_net_liquid_wealth'] + f['owner_deposits']
     land = lambda f: f['worker_land_value'] + f['owner_land_value']
-    saved = retained = 0.
+    saved = retained = issued = 0.
     out = []
     for i, f in enumerate(rows):
         if i:
@@ -147,11 +147,12 @@ def wealth_bridge(run):
             dt = f['t'] - g['t']
             saved += (g['worker_saving'] + g['owner_saving']) * dt
             retained += share * (g['earnings'] - g['dividend']) * dt
+            issued += g['base_issue'] * dt
         equity = None if f['equity_value'] is None or first['equity_value'] is None else share * (f['equity_value'] - first['equity_value'])
         total = None if equity is None else liquid(f) - liquid(first) + equity + land(f) - land(first)
-        out.append(dict(t=f['t'], saved=saved, retained=retained, marked=None if equity is None else equity - retained,
+        out.append(dict(t=f['t'], saved=saved, issued=issued, retained=retained, marked=None if equity is None else equity - retained,
                         land=land(f) - land(first), change=total,
-                        liquid_residual=liquid(f) - liquid(first) - saved))
+                        liquid_residual=liquid(f) - liquid(first) - saved - issued))
     return out
 
 
@@ -574,10 +575,58 @@ def credit(run):
     return out
 
 
+COST_LABELS = ['Money wage per hour', 'Less output per hour', 'Markup of prices on wage costs']
+MONEY_LABELS = ['Money stock', 'Velocity of money', 'Less output']
+QUANTITY_LABELS = ['Technology', 'Capital, private and public', 'Workforce', 'Hours per worker', 'Capacity in use', 'Change of technique']
+
+
+def prices(run):
+    """Two exact readings of the price level, the real and the monetary.
+
+    Costs: the price level is the money wage per hour, divided by output per hour, times the markup of prices on
+    wage costs. Productivity lowers prices, competition lowers the markup, and money wages carry the rest.
+    Money: the price level is the stock of money times its velocity, divided by output (Fisher 1911).
+    Both hold in every period. Changes are in logarithms, so the parts of each reading add to the same change in
+    the price level: since the opening date, and over the past year where a year has passed."""
+    rows, first, out = run['rows'], run['rows'][0], []
+    year = max(1, round(1 / run['parameters']['dt']))
+
+    def change(now, then):
+        log = lambda key: math.log(now[key] / then[key])
+        costs = [log('money_wage'), -log('labour_productivity'), log('markup')]
+        money = [log('money_stock'), log('money_velocity'), -log('real_gdp')]
+        both = now['base_money'] is not None and then['base_money'] is not None
+        return dict(price=log('price'), costs=costs, money=money,
+                    base=[log('base_money'), log('money_multiplier')] if both else None,
+                    cost_residual=log('price') - sum(costs), money_residual=log('price') - sum(money))
+
+    for i, f in enumerate(rows):
+        out.append(dict(t=f['t'], since=change(f, first), year=None if i < year else change(f, rows[i - year])))
+    return out
+
+
+def quantities(run):
+    """Production: output is capacity times the share of it in use, and capacity is technology, capital and labour
+    under the model's production function. The changes since the opening date are in logarithms and add; what a
+    shock to the production function itself adds is shown as a change of technique, not hidden in the other parts."""
+    rows, first, p, out = run['rows'], run['rows'][0], run['parameters'], []
+    capital = lambda f: f['private_capital'] + p['public_efficiency'] * f['public_capital']
+    for f in rows:
+        log = lambda value, start: math.log(value / start)
+        parts = [log(f['productivity'], first['productivity']), p['alpha'] * log(capital(f), capital(first)),
+                 (1 - p['alpha']) * log(f['workforce'], first['workforce']),
+                 (1 - p['alpha']) * log(f['weekly_hours'], first['weekly_hours']), log(f['utilisation'], first['utilisation'])]
+        output = log(f['real_gdp'], first['real_gdp'])
+        out.append(dict(t=f['t'], output=output, parts=parts + [output - sum(parts)]))
+    technique = any(s['parameter'] in ('alpha', 'public_efficiency', 'normal_utilisation') for s in run['shocks'])
+    return dict(rows=out, residual=None if technique else max(abs(x['parts'][-1]) for x in out))
+
+
 def build(result, snapshot=None, entered=None, turnover=2):
     """Everything the reconciliation view shows, for the reference and the alternative."""
     t = tape(snapshot, entered)
     out = dict(tape=t, fields=FIELDS, profit_labels=PROFIT_LABELS, class_labels=CLASS_LABELS, cases={},
+               cost_labels=COST_LABELS, money_labels=MONEY_LABELS, quantity_labels=QUANTITY_LABELS,
                anchors=anchors(result['baseline']['parameters'], t), entered=validate_entered(entered))
     for key in ('baseline', 'scenario'):
         run = result[key]
@@ -587,6 +636,7 @@ def build(result, snapshot=None, entered=None, turnover=2):
         rates = rates_reading(run, t)
         classes = [class_profits(f) for f in run['rows']]
         frontier, degree, three, wealth_norms = distribution(run), monopoly(run, turnover), balances(run), norms(run)
+        level, production = prices(run), quantities(run)
         out['cases'][key] = dict(
             profits=dict(parts=[x['parts'] for x in profits], earnings=[x['earnings'] for x in profits]),
             classes=dict(parts=[x['parts'] for x in classes], income=[x['income'] for x in classes]),
@@ -594,6 +644,7 @@ def build(result, snapshot=None, entered=None, turnover=2):
             distribution=frontier, returns=rates_of_return(run, t), monopoly=degree,
             markup_required=markup_for_profits(run['rows'][0], turnover, equity['readings']['profits'] if equity['readings'] else None),
             balances=three, financing=financing(run), demand=demand_regime(run), norms=wealth_norms, credit=credit(run),
+            prices=level, quantities=production['rows'],
             residuals=dict(profit_sources=max(abs(x['residual']) for x in profits),
                            class_profits=max(abs(x['residual']) for x in classes),
                            liquid_wealth=max(abs(x['liquid_residual']) for x in wealth),
@@ -603,5 +654,8 @@ def build(result, snapshot=None, entered=None, turnover=2):
                            q_identity=max((abs(x['q_residual']) for x in frontier if x['q_residual'] is not None), default=None),
                            degree_of_monopoly=max(abs(x['residual']) for x in degree),
                            three_balances=max(abs(x['residual']) for x in three),
-                           private_assets=max(abs(x['residual']) for x in wealth_norms['rows'])))
+                           private_assets=max(abs(x['residual']) for x in wealth_norms['rows']),
+                           price_costs=max(abs(x['since']['cost_residual']) for x in level),
+                           price_money=max(abs(x['since']['money_residual']) for x in level),
+                           production=production['residual']))
     return out

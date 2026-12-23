@@ -189,7 +189,7 @@ class ReadingTests(unittest.TestCase):
 class DynamicsTests(unittest.TestCase):
     def test_only_loops_on_the_path_are_knocked_out_and_the_effect_is_the_difference(self):
         run=model.simulate({},PULSE);loops={l['key']:l for l in dynamics.knockout(run)}
-        self.assertEqual({k for k,l in loops.items() if l['present']},{'policy','rates','accelerator','extrapolation'})
+        self.assertEqual({k for k,l in loops.items() if l['present']},{'policy','rates','accelerator','extrapolation','balances'})
         self.assertTrue(all(l['effects'] is None and l['reason'] is None for l in loops.values() if not l['present']))
         without=model.simulate(dict(accelerator=0),PULSE)['rows'];e=loops['accelerator']['effects'][0]
         self.assertEqual(e['t'],5);self.assertAlmostEqual(e['real_gdp'],run['rows'][40]['real_gdp']/without[40]['real_gdp']-1,places=12)

@@ -1,7 +1,7 @@
 {
-  "version": "2.2.0",
-  "verified_at": "2026-12-23T00:09:55.218098+00:00",
-  "automated_tests": 120,
+  "version": "2.3.0",
+  "verified_at": "2026-12-23T01:05:57.230565+00:00",
+  "automated_tests": 141,
   "automated_test_status": "passed",
   "qualified_runs": 63,
   "archetypes": 11,
@@ -46,7 +46,9 @@
     "The snapshot was read from the official FRED series pages in a browser session on 22 December 2026 with the adapter pattern; the adapter itself could not reach FRED from the build shell and its extended refresh was exercised only against test doubles.",
     "Tape-anchored paths behave like the default reference: capacity use drifts below normal and the policy rate falls. Some parameter sets leave the model domain when a persistent boom meets the policy rule and deficit-financed interest income; the launcher reports these and keeps the previous result.",
     "The mechanisms drawn from Kalecki, Sraffa, Goodwin, Lerner, Tobin and Godley are illustrations with this laboratory\u2019s coefficients; none is estimated and none is the author\u2019s own number.",
-    "Financing positions, the wage share at q = 1 and the wage-led or profit-led test are readings of one aggregate model path, not classifications of an actual economy."
+    "Financing positions, the wage share at q = 1 and the wage-led or profit-led test are readings of one aggregate model path, not classifications of an actual economy.",
+    "The money constitutions are illustrations with this laboratory\u2019s coefficients. The reserve and liquidity responses of the short rate, the trade elasticity, the foreign price path, the price flexibility and the stationary opening are assumptions; none is an estimate of a historical standard.",
+    "The two readings of the price level are identities of the model\u2019s rows. They say which parts moved, not which part caused the others to move."
   ],
   "distribution": "public, permission required; Mason Lamp look; font files excluded, Times New Roman fallback",
   "prior_local_edition_browser_checks": {
@@ -196,7 +198,7 @@
     },
     "limits": "No novice-user comprehension study has been conducted. Arrows organise model mechanisms; bridges are arithmetic decompositions, not empirical causal attributions."
   },
-  "interface_version": "2.4.0",
+  "interface_version": "2.5.0",
   "chart_revision": {
     "version": "2.2.0",
     "date": "2026-10-26",
@@ -467,6 +469,206 @@
       ],
       "sensitivity_button_draws_bands": true,
       "console_errors_after_fix": 0
+    },
+    "limits": "Browser checks were made by the author of the change in one browser. No independent review or empirical validation has been done."
+  },
+  "money_revision": {
+    "version": "2.5.0",
+    "engine_version": "2.3.0",
+    "date": "2026-12-23",
+    "python_tests": 141,
+    "javascript_tests": 26,
+    "python_status": "passed",
+    "javascript_status": "passed",
+    "real_paths_unchanged_at_default": {
+      "compared_values": 26620,
+      "against": "data/example_results.csv on main",
+      "max_relative_difference": 0.0
+    },
+    "archetypes": 21,
+    "experiments": 22,
+    "loops": 16,
+    "qualified_runs": 110,
+    "qualified_sets": [
+      "five hard-money regimes under each of the 22 experiments, fifteen years"
+    ],
+    "max_accounting_residuals": {
+      "goods_residual": 1.4210854715202004e-14,
+      "sector_residual": 2.398081733190338e-14,
+      "bank_residual": 3.268496584496461e-13,
+      "stock_flow_residual": 2.9976021664879227e-15
+    },
+    "max_identity_residuals": {
+      "price_by_costs": 5.967448757360216e-16,
+      "price_by_money": 4.753142324176451e-16,
+      "money_is_base_times_multiple": 3.5561831257524545e-16,
+      "production": 6.38378239159465e-16,
+      "household_liquid_wealth": 2.4158453015843406e-13,
+      "transaction_matrix": 2.842170943040401e-14
+    },
+    "stationary_opening": {
+      "gold": {
+        "capacity_use": 0.949837776529014,
+        "deficit": 0.0,
+        "business_net_lending": -0.0093960966836093,
+        "inflation_less_trend": -5.1228464521868404e-05
+      },
+      "token": {
+        "capacity_use": 0.9502250772501996,
+        "deficit": 0.0,
+        "business_net_lending": -0.006588229468910356,
+        "inflation_less_trend": 7.107702637880811e-05
+      },
+      "fullreserve": {
+        "capacity_use": 0.9499501437144999,
+        "deficit": 0.0,
+        "business_net_lending": 0.0033607899395917684,
+        "inflation_less_trend": -1.5744090157886192e-05
+      },
+      "specie": {
+        "capacity_use": 0.9499501437144999,
+        "deficit": 0.0,
+        "business_net_lending": 0.0033607899395917684,
+        "inflation_less_trend": -1.5744090157886192e-05
+      },
+      "narrow": {
+        "capacity_use": 0.9495794726757044,
+        "deficit": 0.0,
+        "business_net_lending": -0.0007290707072158398,
+        "inflation_less_trend": -0.00013279810240912626
+      }
+    },
+    "fifteen_years_no_shock": {
+      "note": "Changes in log points since the opening date; each reading adds to the price level.",
+      "regimes": {
+        "reference": {
+          "price_level": 0.15159406668648867,
+          "money_wage": 0.45610090678163673,
+          "less_productivity": -0.304506840095148,
+          "markup": -1.1102230246251565e-16,
+          "money": 0.4914444830814594,
+          "velocity": -0.0697339663170069,
+          "less_output": -0.2701164500779638,
+          "real_output_multiple": 1.3101170050779753,
+          "short_rate": -0.009999760007738081,
+          "real_short_rate": -0.026561913847495733
+        },
+        "gold": {
+          "price_level": -0.3893331161355217,
+          "money_wage": -0.10622254479791232,
+          "less_productivity": -0.28311057133760925,
+          "markup": -1.1102230246251565e-16,
+          "money": -0.011332307283482064,
+          "velocity": -0.07584136162877665,
+          "less_output": -0.3021594472232629,
+          "real_output_multiple": 1.352776906035652,
+          "short_rate": -0.009999506200008891,
+          "real_short_rate": 0.007668677937748836
+        },
+        "token": {
+          "price_level": -0.6901875533656697,
+          "money_wage": -0.4263423574128905,
+          "less_productivity": -0.26384519595277933,
+          "markup": 0.0,
+          "money": -0.14813286251304658,
+          "velocity": -0.22552903093264373,
+          "less_output": -0.3165256599199795,
+          "real_output_multiple": 1.3723514562129713,
+          "short_rate": -0.006321162477013387,
+          "real_short_rate": 0.025422760950311707
+        },
+        "fullreserve": {
+          "price_level": -0.6478988371094575,
+          "money_wage": -0.3836550636816802,
+          "less_productivity": -0.2642437734277772,
+          "markup": 0.0,
+          "money": 0.0,
+          "velocity": -0.3464192446750171,
+          "less_output": -0.30147959243444045,
+          "real_output_multiple": 1.3518575267354969,
+          "short_rate": 0.0,
+          "real_short_rate": 0.03193396767122936
+        },
+        "specie": {
+          "price_level": -0.334184571743973,
+          "money_wage": -0.058228613961149145,
+          "less_productivity": -0.2759559577828238,
+          "markup": 0.0,
+          "money": 0.104263201914887,
+          "velocity": -0.11166600987512011,
+          "less_output": -0.32678176378373974,
+          "real_output_multiple": 1.3864988598954449,
+          "short_rate": 0.0,
+          "real_short_rate": 0.02045741752639496
+        },
+        "narrow": {
+          "price_level": -0.597998566698816,
+          "money_wage": -0.3246352833006777,
+          "less_productivity": -0.2733632833981383,
+          "markup": 0.0,
+          "money": 0.0,
+          "velocity": -0.28986513617861376,
+          "less_output": -0.3081334305202022,
+          "real_output_multiple": 1.360882560091241,
+          "short_rate": -0.009999991120752602,
+          "real_short_rate": 0.02003793858852254
+        },
+        "fisher": {
+          "price_level": -0.06373031526928209,
+          "money_wage": 0.2328169326056087,
+          "less_productivity": -0.2965472478748906,
+          "markup": -1.1102230246251565e-16,
+          "money": 0.43139715320761746,
+          "velocity": -0.17091610442223104,
+          "less_output": -0.32421136405466844,
+          "real_output_multiple": 1.3829395799473856,
+          "short_rate": -0.00999966559992421,
+          "real_short_rate": -0.014925040397934408
+        },
+        "kumhof": {
+          "price_level": -0.03864095395537711,
+          "money_wage": 0.2517506047295791,
+          "less_productivity": -0.2903915586849564,
+          "markup": 0.0,
+          "money": 0.7307362824697772,
+          "velocity": -0.4276043529045094,
+          "less_output": -0.34177288352064494,
+          "real_output_multiple": 1.407440608256279,
+          "short_rate": -0.0026670370717783278,
+          "real_short_rate": -0.007628892608734561
+        }
+      }
+    },
+    "specie_regime_with_a_run": {
+      "loops_present": [
+        "rates",
+        "accelerator",
+        "extrapolation",
+        "balances",
+        "reserves",
+        "specie"
+      ]
+    },
+    "gold_regime_with_a_run": {
+      "sensitivity": {
+        "runs": 120,
+        "completed": 120,
+        "failed": 0,
+        "spread": 0.2,
+        "coefficients": 18
+      }
+    },
+    "sources_checked": "Each DOI was resolved through Crossref on 23 December 2026 and its title, authors, journal and year match the citation in methods.html: Fisher 1933, Bordo and Kydland 1995, Simons 1936, Diamond and Dybvig 1983, Pennacchi 2012. The Nakamoto paper was fetched from bitcoin.org. Hume 1752, Fisher 1911, Weintraub 1959 and Selgin 1997 are cited by title and year only, without a link.",
+    "browser_checks": {
+      "session": "Local launcher on loopback, built-in browser, 23 December 2026",
+      "panels_render": [
+        "prices by costs and by money",
+        "money and goods",
+        "production",
+        "constitutions side by side"
+      ],
+      "constitutions_button_ran": "8 of 8",
+      "page_overflow_px": 0
     },
     "limits": "Browser checks were made by the author of the change in one browser. No independent review or empirical validation has been done."
   }

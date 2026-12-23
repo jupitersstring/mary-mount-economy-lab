@@ -66,7 +66,10 @@ const SWITCHES=[
   {key:'increasing_risk',label:'Lenders price gearing',options:[['Off',0],['On',.1]]},
   {key:'wage_pressure',label:'Tight capacity lifts wages',options:[['Off',0],['On',.2]]},
   {key:'interest_markup_response',label:'Dear money lifts markups',options:[['Off',0],['On',.5]]},
-  {key:'fiscal_gap_response',label:'Budget leans against the cycle',options:[['Off',0],['On',1]]}];
+  {key:'fiscal_gap_response',label:'Budget leans against the cycle',options:[['Off',0],['On',1]]},
+  {head:'Money and prices'},
+  {key:'budget_balance_rule',label:'Sound finance: a balanced budget',options:[['Off',0],['On',1]]},
+  {key:'markup_price_response',label:'Markups passed on in prices',options:[['Off',0],['On',1]]}];
 const SECTOR={house:'#2F4F7F',firm:'#1C1A17',state:'#4F7A6B',lender:'#5F5D5B',world:'#9A7B4F'};
 const knobText=(k,v)=>boot.schema[k].unit==='years'?fmt(v,v<10?2:1)+' yrs':proper(fmt(show(k,v),2))+(percent(k)?'%':'');
 function buildKnobs(){
@@ -257,6 +260,7 @@ function renderWealthBridge(R){
   if(!known(chosen.change)){put('wealth-bridge',[note('The path has no foresight equity value, so the marked part cannot be separated.')]);return;}
   const triple=k=>[{text:known(b[k])?proper(fmt(b[k])):'Unavailable'},{text:known(s[k])?proper(fmt(s[k])):'Unavailable'},{text:known(b[k])&&known(s[k])?signed(s[k]-b[k]):'Unavailable',cls:known(b[k])&&known(s[k])?tone(s[k]-b[k]):'quiet'}];
   const keys=['saved','retained','marked','land'],labels=['Saved out of income','Retained by companies','Marked up or down by the market','Land marks'];
+  if(b.issued||s.issued){keys.splice(1,0,'issued');labels.splice(1,0,'Received as new base');}
   put('wealth-bridge',[barTable(['Year 0 to year '+fmt(current().t,2),'','Reference','Alternative','Difference'],waterfall(labels,keys.map(k=>({value:chosen[k],cells:triple(k)})),{label:'Change in household wealth',value:chosen.change,cells:triple('change')}))]);
 }
 
@@ -402,12 +406,72 @@ async function runSensitivity(){
   catch(e){$('sensitivity-status').textContent=e.message;}finally{button.disabled=false;}
 }
 
+// XI. The price level read by costs and by money: both exact, in log changes that add.
+function renderPrices(R){
+  const c=R.cases[reconcileCase],ink=CH.INK,name=caseName(reconcileCase);
+  if(!c.prices){put('price-charts',[note('This saved example predates the price readings. Start the Python launcher to compute them.')]);put('price-table',[]);return;}
+  const ts=c.prices.map(x=>x.t),i=Math.min(frame,ts.length-1),line=(label,pick,colour,dash)=>({name:label,values:c.prices.map(x=>pick(x.since)),colour,dash});
+  put('price-charts',[
+    seriesChart({parent:'price-charts',title:name+': the price level read by costs',unit:'Change since the opening date, in log points',t:ts,pct:true,zero:true,
+      series:[line('Price level',s=>s.price,ink.ink),line(R.cost_labels[0],s=>s.costs[0],SECTOR.house),line(R.cost_labels[1],s=>s.costs[1],SECTOR.state),line(R.cost_labels[2],s=>s.costs[2],ink.brass,'6 4')],
+      note:'Money wages, less productivity, plus the markup: the three add to the change in the price level in every period.'}),
+    seriesChart({parent:'price-charts',title:name+': the price level read by money',unit:'Change since the opening date, in log points',t:ts,pct:true,zero:true,
+      series:[line('Price level',s=>s.price,ink.ink),line(R.money_labels[0],s=>s.money[0],SECTOR.house),line(R.money_labels[1],s=>s.money[1],SECTOR.world,'6 4'),line(R.money_labels[2],s=>s.money[2],SECTOR.state)],
+      note:'Money, plus its velocity, less output: the three add to the same change in the price level.'})]);
+  const both=['baseline','scenario'].map(k=>R.cases[k].prices[i]),pc=v=>signed(v*100,2,'%'),row=(label,pick)=>[label,...both.map(x=>x.year?pc(pick(x.year)):'First year'),...both.map(x=>pc(pick(x.since)))];
+  const rows=[row('Price level',s=>s.price),...R.cost_labels.map((label,k)=>row('By costs · '+label,s=>s.costs[k])),...R.money_labels.map((label,k)=>row('By money · '+label,s=>s.money[k]))];
+  if(both.some(x=>x.since.base))rows.push(...['Outside base','Money per unit of base'].map((label,k)=>['Of money · '+label,...both.map(x=>x.year?.base?pc(x.year.base[k]):'No base'),...both.map(x=>x.since.base?pc(x.since.base[k]):'No base')]));
+  put('price-table',[table(['Year '+fmt(ts[i],2)+', change in log points','Reference, past year','Alternative, past year','Reference, since opening','Alternative, since opening'],rows)]);
+}
+// XII. Money and goods: each money figure beside its quantity, the money itself, and production.
+function renderMoneyGoods(R){
+  const rows=result[reconcileCase].rows,ts=rows.map(f=>f.t),ink=CH.INK,name=caseName(reconcileCase),p='real-charts';
+  if(rows[0].money_stock==null){put(p,[note('This saved example predates the money and production rows. Start the Python launcher to compute them.')]);put('money-charts',[]);put('production-chart',[]);return;}
+  const index=pick=>{const first=pick(rows[0]);return rows.map(f=>{const v=pick(f);return known(v)&&known(first)&&first!==0?v/first:null;});};
+  const pair=(title,money,goods,labels)=>seriesChart({parent:p,title:name+': '+title,unit:'Index, opening date = 1',t:ts,series:[{name:labels[0],values:index(money),colour:ink.ink},{name:labels[1],values:index(goods),colour:ink.brass},{name:'Price level',values:rows.map(f=>f.price),colour:ink.ink3,dash:'2 3'}]});
+  const rates=(title,money,goods)=>seriesChart({parent:p,title:name+': '+title,unit:'Annual rate',t:ts,pct:true,zero:true,series:[{name:'In money',values:rows.map(f=>f[money]),colour:ink.ink},{name:'After expected inflation',values:rows.map(f=>f[goods]),colour:ink.brass}]});
+  put(p,[pair('output',f=>f.nominal_gdp,f=>f.real_gdp,['Nominal GDP','Real output']),pair('the wage per hour',f=>f.money_wage,f=>f.money_wage/f.price,['Money wage','Real wage']),
+    pair('corporate earnings',f=>f.earnings,f=>f.real_earnings,['In money','In goods']),pair('the quoted value',f=>f.market_value,f=>f.real_market_value,['In money','In goods']),
+    rates('the short rate','policy_rate','real_policy_rate'),rates('the lending rate','loan_rate','real_lending_rate')]);
+  const m='money-charts';
+  put(m,[plot('Money stock','money_stock',{parent:m}),plot('Outside base','base_money',{parent:m}),plot('Money per unit of base','money_multiplier',{parent:m}),
+    plot('Velocity of money','money_velocity',{parent:m}),plot('Real money balances','real_balances',{parent:m}),plot('Short-rate premium from scarce money','money_rate_premium',{parent:m,mode:'pct'})]);
+  const q=R.cases[reconcileCase].quantities,tones=[SECTOR.state,SECTOR.house,SECTOR.world,SECTOR.lender,ink.brass,ink.dn];
+  put('production-chart',[seriesChart({parent:'production-chart',title:name+': where output comes from',unit:'Change since the opening date, in log points',t:ts,pct:true,zero:true,
+    series:[{name:'Real output',values:q.map(x=>x.output),colour:ink.ink,width:1.8},...R.quantity_labels.slice(0,5).map((label,k)=>({name:label,values:q.map(x=>x.parts[k]),colour:tones[k],dash:k===4?'6 4':undefined}))],
+    note:'Technology, capital, workforce and hours make capacity; output is capacity times the share in use. The parts add to the change in output.'})]);
+}
+// XIII. The same economy and experiment under each constitution of money.
+let regimes=null,regimesKey='';
+const REGIME={reference:['Bank credit (reference)','#1C1A17'],gold:['Gold, fractional reserves','#7D5D09'],token:['Token base, elastic credit','#2F4F7F'],fullreserve:['Full reserve, closed','#7A2418'],
+  specie:['Full reserve, specie flows','#4F7A6B'],narrow:['Narrow bank, credit outside','#9A7B4F'],fisher:['Fisher 100% money','#5F5D5B','6 4'],kumhof:['Chicago Plan','#393735','2 3']};
+function renderConstitutions(){
+  const status=$('constitutions-status');
+  if(!regimes){put('constitution-charts',[]);put('constitution-table',[]);status.textContent='Reruns the reference economy and the chosen experiment under each constitution. It takes a few seconds.';return;}
+  const ok=regimes.regimes.filter(g=>!g.error),p='constitution-charts',label=g=>REGIME[g.id]?.[0]||g.name;
+  const chart=(title,k,unit,pct,index)=>seriesChart({parent:p,title,unit,t:regimes.t,pct,zero:pct,series:ok.map(g=>({name:label(g),values:index?g.series[k].map(v=>known(v)&&known(g.series[k][0])?v/g.series[k][0]:null):g.series[k],colour:REGIME[g.id]?.[1]||CH.INK.ink3,dash:REGIME[g.id]?.[2]}))});
+  put(p,[chart('Price level','price','Index, opening date = 1'),chart('Real output','real_gdp','Real output units / year'),chart('Nominal GDP','nominal_gdp','Nominal model units / year'),
+    chart('Short rate','policy_rate','Annual rate',true),chart('Real short rate','real_policy_rate','Annual rate after expected inflation',true),chart('Money stock','money_stock','Nominal model units'),
+    chart('Money wage per hour','money_wage','Index, opening date = 1',false,true),chart('Real quoted value','real_market_value','Index, opening date = 1',false,true),chart('Capacity in use','utilisation','Real output / capacity',true)]);
+  const pc=v=>signed(v*100,1,'%'),last=regimes.t.length-1;
+  put('constitution-table',[table(['Constitution, change to year '+fmt(regimes.t[last],0),'Price level','= Money wage','Less productivity','Markup','= Money','Velocity','Less output','Real output','Short rate','Real short rate'],
+    regimes.regimes.map(g=>{if(g.error)return [label(g),'Does not run: '+g.error,'','','','','','','','',''];const s=g.prices[last].since;return [label(g),pc(s.price),...s.costs.map(pc),...s.money.map(pc),pc(Math.log(g.series.real_gdp[last]/g.series.real_gdp[0])),rate(g.series.policy_rate[last]),rate(g.series.real_policy_rate[last])];})),
+    el('p',{class:'chart-note'},'Changes are in log points and add across each reading: price level = money wage less productivity plus markup = money plus velocity less output. A regime is laid over the reference economy at full strength; one that cannot run says why.')]);
+  status.textContent=ok.length+' of '+regimes.regimes.length+' constitutions ran with closed accounts.'+(regimesKey!==key()?' Inputs have changed since this comparison was drawn.':'');
+}
+async function runConstitutions(){
+  if(!connected){message('Start the Python launcher to compare the constitutions.',true);return;}
+  const button=$('run-constitutions');button.disabled=true;$('constitutions-status').textContent='Running each constitution…';
+  try{const sent=key();regimes=await post('/api/constitutions',{parameters:base,shocks});regimesKey=sent;renderConstitutions();}
+  catch(e){$('constitutions-status').textContent=e.message;}finally{button.disabled=false;}
+}
+
 function renderReconcile(){
   const R=result.reconciliation;
   document.querySelectorAll('[data-reconcile-case]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.reconcileCase===reconcileCase)));
   if(!R){put('tape',[note('This saved example predates the reconciliation. Start the Python launcher to compute it.')]);return;}
-  renderKnobs();renderFlow(R);renderSimulation();renderTape(R);renderAnchors(R);renderReadings(R);renderEquityBridge(R);renderProfitBridge(R);renderRates(R);renderCapital(R);renderWealthBridge(R);renderFrontier(R);renderReturns(R);renderKalecki(R);renderBalances(R);renderSystem();
-  const parts=[['profit sources','profit_sources'],['class profits','class_profits'],['liquid wealth','liquid_wealth'],['yield split','fisher'],['frontier','frontier'],['q','q_identity'],['degree of monopoly','degree_of_monopoly'],['three balances','three_balances'],['private assets','private_assets']].map(([name,k])=>name+' '+['baseline','scenario'].map(c=>{const v=R.cases[c].residuals[k];return v==null?'not computed':v.toExponential(1);}).join(' / '));
+  renderKnobs();renderFlow(R);renderSimulation();renderTape(R);renderAnchors(R);renderReadings(R);renderEquityBridge(R);renderProfitBridge(R);renderRates(R);renderCapital(R);renderWealthBridge(R);renderFrontier(R);renderReturns(R);renderKalecki(R);renderBalances(R);renderSystem();renderPrices(R);renderMoneyGoods(R);renderConstitutions();
+  const parts=[['profit sources','profit_sources'],['class profits','class_profits'],['liquid wealth','liquid_wealth'],['yield split','fisher'],['frontier','frontier'],['q','q_identity'],['degree of monopoly','degree_of_monopoly'],['three balances','three_balances'],['private assets','private_assets'],['price by costs','price_costs'],['price by money','price_money'],['production','production']].map(([name,k])=>name+' '+['baseline','scenario'].map(c=>{const v=R.cases[c].residuals[k];return v==null?'not computed':v.toExponential(1);}).join(' / '));
   $('reconcile-residuals').textContent='Largest identity residuals across each path, reference / alternative: '+parts.join('; ')+'. Model currency units and rate fractions.';
 }
 
@@ -419,4 +483,5 @@ function initReconcile(){
     remember();for(const a of items){base[a.parameter]=a.value;policy[a.parameter]=a.value;}selectedArchetype='custom';renderControls();dirty();message(items.length+' opening assumptions taken from the tape for both paths. Run comparison to see the reconciled start.');run();});
   $('open-data').addEventListener('click',()=>switchView('data'));
   $('run-sensitivity').addEventListener('click',runSensitivity);
+  $('run-constitutions').addEventListener('click',runConstitutions);
 }

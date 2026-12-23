@@ -8,7 +8,7 @@ Only the Python standard library is required.
 """
 import math
 
-VERSION = "2.2.0"
+VERSION = "2.3.0"
 # name, default, minimum, maximum, display unit, group, explanation
 SPECS = [
     ("years", 15, 1, 40, "years", "Run", "Simulation and conditional valuation horizon."),
@@ -40,7 +40,7 @@ SPECS = [
     ("net_export_share", 0, -.15, .15, "fraction of GDP₀", "External sector", "Net exports level grows at the fiscal real trend. No FX or foreign income."),
     ("government_debt", 80, 0, 300, "GDP₀ units", "Opening stocks", "Consolidated government bills, all held by the model bank."),
     ("firm_net_debt", 120, -100, 400, "GDP₀ units", "Opening stocks", "Business loans less business deposits; may turn negative as firms accumulate cash."),
-    ("net_foreign_assets", 0, -100, 200, "GDP₀ units", "Opening stocks", "Bank net foreign settlement asset; no interest or exchange-rate revaluation."),
+    ("net_foreign_assets", 0, -100, 200, "GDP₀ units", "Opening stocks", "Bank net foreign settlement asset; no interest or exchange-rate revaluation. Under a hard-money constitution it is the specie or token base."),
     ("worker_wealth_fraction", .3, .05, .95, "fraction", "Opening stocks", "Workers' share of opening household deposits; equity ownership is specified separately."),
     ("investment_share", .2, .02, .4, "fraction of GDP₀", "Investment & credit", "Initial private investment and normal investment propensity."),
     ("investment_delay", 2, .125, 10, "years", "Investment & credit", "Investment adjusts toward its desired level with this delay."),
@@ -49,7 +49,7 @@ SPECS = [
     ("credit_spread", .01, 0, .15, "% / year", "Investment & credit", "Borrowing spread over the policy rate; explicit credit-availability proxy."),
     ("natural_rate", .02, -.02, .1, "% real / year", "Monetary policy", "Unobserved Wicksell-inspired investment hurdle; an assumption, not an identity or measured r-star."),
     ("policy_base", .03, -.01, .15, "% nominal / year", "Monetary policy", "Initial policy rate and anchor for the optional reaction rule."),
-    ("inflation_target", .02, -.02, .1, "% / year", "Monetary policy", "Initial expected inflation and target for the optional policy rule."),
+    ("inflation_target", .02, -.06, .1, "% / year", "Monetary policy", "Initial expected inflation and target for the optional policy rule. Without a rule it is the trend of prices that expectations lean on."),
     ("price_response", .12, 0, 1, "coefficient", "Monetary policy", "Inflation response to excess utilisation. Price changes do not erase goods-market accounting."),
     ("expectation_delay", 3, .125, 15, "years", "Monetary policy", "Adaptive inflation expectations delay."),
     ("expectation_anchor", .75, 0, 1, "fraction", "Monetary policy", "Weight on the inflation target in expectations; zero gives purely adaptive expectations."),
@@ -125,6 +125,21 @@ SPECS += [
     ('interest_markup_response',0,0,2,'coefficient','Distribution & accumulation','Sraffa 1960, Pivetti 1991: rise in the target surplus share per unit of real lending rate above the assumed natural rate; the money rate of interest as a regulator of the markup.'),
     ('fiscal_gap_response',0,0,3,'coefficient','Fiscal policy','Kalecki 1943, Lerner 1943: proportional cut in government purchases per unit of capacity use above normal, and rise below it. Zero keeps purchases on their trend.'),
 ]
+# Hard money: the bank's settlement asset read as an outside base (specie, or a token of fixed supply) that banks
+# cannot create, with the price-specie flow that moves it between countries, sound finance, and the pass-through
+# of markups to prices. Each coefficient is a stated behavioural assumption. All default to zero, which leaves
+# money pure bank credit, net exports on their trend, and every path exactly as it was without them.
+SPECS += [
+    ('base_growth',0,-.05,.1,'% / year','Money constitution','Growth of the outside base from mines or programmed issuance, received by asset households. It is not a policy instrument, and it does nothing where there is no base.'),
+    ('reserve_response',0,0,2,'coefficient','Money constitution','Rise in the short rate per unit by which money per unit of base exceeds the multiple banks will carry: banks short of reserves bid for them. Zero leaves the rate to the policy rule.'),
+    ('liquidity_response',0,0,2,'coefficient','Money constitution','Rise in the short rate per unit by which nominal income per unit of money exceeds its opening level: a given stock of money asked to carry more payments. Zero disables the channel.'),
+    ('multiplier_room',0,-.8,2,'fraction','Money constitution','Change in the credit banks will build on each unit of base, relative to the opening multiple. A fall is a run or a credit crunch; a rise is looser reserve practice.'),
+    ('credit_outside_banks',0,0,1,'fraction','Money constitution','Share of credit held as claims that are not money (bills, bonds, fund shares) instead of deposits. At one the bank is narrow: money is the base alone and credit sits outside it.'),
+    ('trade_price_response',0,0,3,'coefficient','External sector','Hume 1752: rise in net exports, as a fraction of opening output, per unit by which the home price level stands below the foreign one. Zero keeps net exports on their trend.'),
+    ('foreign_inflation',0,-.05,.1,'% / year','External sector','Growth of the foreign price level that home prices are compared with. It matters only with a positive trade price response.'),
+    ('budget_balance_rule',0,0,1,'fraction','Fiscal policy','Sound finance: share of each period’s deficit closed at once by a levy on household incomes, in proportion to disposable income (a surplus is rebated). Zero leaves the deficit to be financed by bills.'),
+    ('markup_price_response',0,0,1,'fraction','Distribution','Share of a change in the markup of prices over wage costs that falls on prices, not on money wages. Competition that lowers the markup then lowers prices; zero leaves prices to demand and expectations alone.'),
+]
 SCHEMA = {s[0]: dict(default=s[1], minimum=s[2], maximum=s[3], unit=s[4], group=s[5], help=s[6]) for s in SPECS}
 DEFAULTS = {k: s['default'] for k, s in SCHEMA.items()}
 INITIAL = {'years','dt','private_capital','public_capital','labour','government_debt','firm_net_debt','net_foreign_assets','worker_wealth_fraction'}
@@ -163,6 +178,8 @@ def validate(config):
         raise ModelError('The opening bill offset cannot exceed available matched Treasury credit.')
     if D <= 0:
         raise ModelError('Opening household deposits (government bills + firm net debt + foreign assets) must be positive.')
+    if (p['reserve_response']>0 or p['liquidity_response']>0) and p['net_foreign_assets']<=0:
+        raise ModelError('A hard-money constitution needs a positive opening settlement asset: that asset is the base.')
     return p
 
 
@@ -252,6 +269,9 @@ def flows(p, state, t, capacity, opening=None):
     transfer_w=p['worker_transfer_fraction']*general_transfers+p['pension_worker_fraction']*pension
     transfer_o=Tr-transfer_w
     NX=100*p['net_export_share']*trend*P
+    # Price-specie flow: goods dearer at home than abroad sell less abroad, and the balance is settled in the
+    # bank's settlement asset, which under a hard-money constitution is the base.
+    if p['trade_price_response']>0:NX=100*(p['net_export_share']+p['trade_price_response']*(math.exp(p['foreign_inflation']*t)/P-1))*trend*P
     Ip=I*P
     dep=p['depreciation']*(K+knowledge)*P
     # The principle of increasing risk: lenders charge more as gearing rises above where the run began.
@@ -296,12 +316,21 @@ def flows(p, state, t, capacity, opening=None):
         div_o=dividend-div_w-div_g
         yd_w=wage-tax_w+transfer_w+div_w+rent_w+bank_w-interest_h-wealth_tax_w
         yd_o=div_o+bank_o+transfer_o+rent_o-tax_o-wealth_tax_o
+        levy_w=levy_o=0.
+        if p['budget_balance_rule']>0:
+            # Sound finance: what the budget would lack this period is levied on households as income is received.
+            levy=p['budget_balance_rule']*(purchases(Y)+Tr+interest_g+interest_r-(tax_w+tax_f+tax_o+wealth_tax_w+wealth_tax_o+tax_land+rent_public+div_g+interest_t))
+            # The split is by positive disposable income. Trial outputs with none use the transfer split; the
+            # solved output is checked below, so no path rests on that fallback.
+            base_w,base_o=max(yd_w,0.),max(yd_o,0.)
+            levy_w=levy*(base_w/(base_w+base_o) if base_w+base_o>0 else p['worker_transfer_fraction']);levy_o=levy-levy_w
+            yd_w-=levy_w;yd_o-=levy_o
         cw=max(0,p['worker_mpc']*yd_w+p['wealth_mpc']*max(Dw-H,0)+p['credit_consumption_fraction']*borrowing+equity_spend_w)
         co=max(0,p['owner_mpc']*yd_o+p['wealth_mpc']*max(Do,0)+equity_spend_o)
         return dict(wages=wage,gross_surplus=gross_surplus,tax_w=tax_w,tax_f=tax_f,tax_o=tax_o,
                     earnings=earnings,dividend=dividend,div_w=div_w,div_o=div_o,div_g=div_g,
                     rent=rent,rent_w=rent_w,rent_o=rent_o,rent_public=rent_public,tax_land=tax_land,
-                    yd_w=yd_w,yd_o=yd_o,cw=cw,co=co)
+                    levy_w=levy_w,levy_o=levy_o,yd_w=yd_w,yd_o=yd_o,cw=cw,co=co)
 
     def gap(Y):
         f=at(Y)
@@ -318,16 +347,25 @@ def flows(p, state, t, capacity, opening=None):
         if gap(mid)>0:high=mid
         else:low=mid
     Y=(low+high)/2;f=at(Y);G=purchases(Y)
+    if p['budget_balance_rule']>0 and max(f['yd_w']+f['levy_w'],0.)+max(f['yd_o']+f['levy_o'],0.)<=0:
+        raise ModelError(f'Year {t:g}: households have no disposable income for the budget levy to fall on.')
     if G<0:
         raise ModelError(f'Year {t:g}: the fiscal response to capacity use would make government purchases negative.')
     sf=f['gross_surplus']-interest_f-f['tax_f']-f['dividend']
     revenues=f['tax_w']+f['tax_f']+f['tax_o']+wealth_tax_w+wealth_tax_o+f['tax_land']+f['rent_public']+f['div_g']+interest_t
+    if p['budget_balance_rule']>0:revenues+=f['levy_w']+f['levy_o']
     deficit=G+Tr+interest_g+interest_r-revenues
     sw,so=f['yd_w']-f['cw'],f['yd_o']-f['co']
     real_y=Y/P;util=real_y/capacity
-    inflation=pe+p['price_response']*(util/p['normal_utilisation']-1)
     loan_rate=rate+p['credit_spread']+p['sovereign_spread']+risk_spread
     real_loan=(1+loan_rate)/(1+pe)-1
+    # Prices are a markup on wage costs. Where a changing markup falls partly on prices, sellers' pricing moves
+    # inflation directly: a rising markup adds to it, competition that lowers the markup takes from it.
+    markup_push=0.
+    if p['markup_price_response']>0:
+        target_share=p['profit_share']-p['wage_pressure']*(util/p['normal_utilisation']-1)+p['interest_markup_response']*(real_loan-p['natural_rate'])
+        markup_push=p['markup_price_response']*(target_share-theta)/p['wage_delay']/(1-theta)
+    inflation=pe+p['price_response']*(util/p['normal_utilisation']-1)+markup_push
     workforce=L*((1-retired)/(1-DEFAULTS['retired_fraction']))*(p['participation']/DEFAULTS['participation'])
     employment=min(1.,util/p['normal_utilisation'])
     paid_workers=workforce*employment
@@ -374,7 +412,10 @@ def flows(p, state, t, capacity, opening=None):
              equity_spending=equity_spend_w+equity_spend_o,
              gearing=gearing,risk_spread=risk_spread,fiscal_lean=G-trend_purchases,wage_share=f['wages']/Y,
              profit_rate=(f['gross_surplus']-dep)/capital_value,
-             private_debt_gdp=(Q+H)/Y,credit_flow_gdp=(Ip-sf+borrowing)/Y,debt_service_gdp=(interest_f+interest_h)/Y)
+             private_debt_gdp=(Q+H)/Y,credit_flow_gdp=(Ip-sf+borrowing)/Y,debt_service_gdp=(interest_f+interest_h)/Y,
+             markup_inflation=markup_push,paid_hours=paid_workers*h,labour_productivity=real_y/(paid_workers*h),
+             money_wage=f['wages']/(paid_workers*h),unit_labour_cost=f['wages']/real_y,markup=Y/f['wages'],
+             money_wage_index=wage_ratio*100*P)
     f['goods_residual']=Y-f['cw']-f['co']-Ip-G-NX
     f['sector_residual']=sw+so+(sf-Ip)-deficit-NX
     f['bank_residual']=B+Q+H+N+reserves-treasury-Dw-Do
@@ -426,7 +467,7 @@ def simulate(config=None, shocks=None):
            D*p['worker_wealth_fraction'],D*(1-p['worker_wealth_fraction']),
            100*p['investment_share'],p['inflation_target'],p['policy_base'],p['profit_share'],0.,
            p['weekly_hours'],p['household_debt'],0.,p['retired_fraction'],None,None,None]
-    rows=[];max_stock_flow_error=0.;market_error=None;q_open=None;profit_open=None;money_open=None
+    rows=[];max_stock_flow_error=0.;market_error=None;q_open=None;profit_open=None;money_open=None;base_open=None
     for i in range(n+1):
         t=i*dt;q=effective(p,shocks,t)
         P,K,J,L,A,B,Q,N,Dw,Do,I,pe,rate,theta,S,h,H,knowledge,retired=state[:19]
@@ -459,6 +500,31 @@ def simulate(config=None, shocks=None):
                  market_pe=M/f['earnings'] if M is not None and f['earnings']>0 else None,
                  quoted_cap_gdp=None if M is None else M/f['nominal_gdp'],
                  tobin_q=None if M is None else (M+Q)/(P*(K+knowledge)))
+        # Money: the base, the money built on it, and what a short supply of either does to the short rate.
+        # Money is the base plus the bank credit held as deposits; credit held outside the banks is not money.
+        base=N if N>0 else None
+        money=N+(1-q['credit_outside_banks'])*(B+max(Q,0.)+H)
+        if money<=0:
+            raise ModelError(f'Year {t:g}: no money is left in circulation. No floor was substituted.')
+        if i==0:base_open=(None if base is None else money/base,f['nominal_gdp']/money)
+        premium=0.;reserve_tightness=liquidity_tightness=None
+        if base is not None and base_open[0] is not None:
+            reserve_tightness=money/base/(1+(base_open[0]-1)*(1+q['multiplier_room']))-1
+            liquidity_tightness=f['nominal_gdp']/money/base_open[1]-1
+        if q['reserve_response']>0 or q['liquidity_response']>0:
+            if reserve_tightness is None:
+                raise ModelError(f'Year {t:g}: the base is drained or was never there, so the short rate has no reserve position to answer to.')
+            premium=q['reserve_response']*reserve_tightness+q['liquidity_response']*liquidity_tightness
+        # Where there is no base there is nothing to mine or issue.
+        issue=q['base_growth']*N if q['base_growth']!=0 and base is not None else 0.
+        f.update(base_money=base,money_stock=money,money_multiplier=None if base is None else money/base,
+                 reserve_ratio=None if base is None else base/money,
+                 base_velocity=None if base is None else f['nominal_gdp']/base,
+                 reserve_tightness=reserve_tightness,liquidity_tightness=liquidity_tightness,money_rate_premium=premium,
+                 money_velocity=f['nominal_gdp']/money,real_balances=money/P,base_issue=issue,
+                 real_policy_rate=(1+rate)/(1+pe)-1,real_earnings=f['earnings']/P,
+                 real_market_value=None if M is None else M/P,
+                 foreign_price=math.exp(q['foreign_inflation']*t))
         rows.append(f)
         if i==0:q_open=f['tobin_q'];profit_open=f['profit_rate']
         # Distribution: tight labour markets press the surplus share down; dear money presses it up.
@@ -489,10 +555,12 @@ def simulate(config=None, shocks=None):
                              relaxation(perceived,f['earnings'],dt,q['earnings_perception_delay']),
                              relaxation(growth,(1-q['market_extrapolation'])*anchor['growth']+q['market_extrapolation']*realised,dt,q['growth_perception_delay'])]
         else:market_next=[None,None,None]
-        target_rate=max(-.01,q['policy_base']+q['policy_inflation_response']*(f['inflation']-q['inflation_target'])+q['policy_gap_response']*(f['utilisation']/q['normal_utilisation']-1))
+        target_rate=max(-.01,q['policy_base']+q['policy_inflation_response']*(f['inflation']-q['inflation_target'])+q['policy_gap_response']*(f['utilisation']/q['normal_utilisation']-1)+premium)
         deltaB=f['deficit']*dt;deltaQ=(f['investment']-f['firm_saving'])*dt;deltaN=f['net_exports']*dt
         deltaH=f['household_borrowing']*dt
         deltaDw=f['worker_saving']*dt+deltaH;deltaDo=f['owner_saving']*dt
+        # New base (mines, a protocol) reaches the bank as its settlement asset and asset households as deposits.
+        if issue!=0:deltaN+=issue*dt;deltaDo+=issue*dt
         innovation=q['innovation_efficiency']*q['innovation_success']*knowledge/(K+knowledge)
         state=[P*math.exp(f['inflation']*dt),K+((1-q['innovation_share'])*I-q['depreciation']*K)*dt,
                J+(f['public_investment']/P-q['depreciation']*J)*dt,
@@ -528,6 +596,8 @@ def simulate(config=None, shocks=None):
     if p['reserve_backing']>0:warnings.append('Reserve backing uses matched, accommodating Treasury credit. This is not a replication of Fisher or the Benes–Kumhof DSGE; compare their separate transition ledgers.')
     if error:warnings.append(error)
     if market_error:warnings.append(market_error)
+    if p['reserve_response']>0 or p['liquidity_response']>0 or any(s['parameter'] in ('reserve_response','liquidity_response') for s in shocks):warnings.append('Money stands on an outside base on this path. The reserve and liquidity responses of the short rate are stated behavioural assumptions, not estimates of any historical standard.')
+    if p['trade_price_response']>0 or any(s['parameter']=='trade_price_response' for s in shocks):warnings.append('Net exports respond to home prices relative to an assumed foreign price path. No exchange rate, foreign income or capital flow is modelled.')
     school=('increasing_risk','profit_investment_response','wage_pressure','interest_markup_response','fiscal_gap_response')
     if any(p[k]>0 for k in school) or any(s['parameter'] in school for s in shocks):
         warnings.append('Distribution, accumulation or the budget responds on this path through coefficients drawn from Kalecki, Sraffa, Goodwin and Lerner. They are stated behavioural assumptions, not estimates.')
@@ -558,6 +628,8 @@ def transaction_matrix(f):
     add('Owner stabilising tax',{o:-f['tax_o'],g:f['tax_o']})
     add('Worker wealth tax',{w:-f['wealth_tax_w'],g:f['wealth_tax_w']})
     add('Owner wealth tax',{o:-f['wealth_tax_o'],g:f['wealth_tax_o']})
+    add('Budget levy on wage households',{w:-f['levy_w'],g:f['levy_w']})
+    add('Budget levy on asset households',{o:-f['levy_o'],g:f['levy_o']})
     add('Transfers to workers',{g:-f['transfer_w'],w:f['transfer_w']})
     add('Transfers to owners',{g:-f['transfer_o'],o:f['transfer_o']})
     add('Business net interest',{fc:-f['firm_interest'],b:f['firm_interest']})
@@ -574,13 +646,15 @@ def transaction_matrix(f):
     add('Change in household loans',{w:dh,b:-dh})
     add('Change in government bills',{g:f['deficit'],b:-f['deficit']})
     add('Change in workers deposits',{w:-(f['worker_saving']+dh),b:f['worker_saving']+dh})
-    add('Change in owners deposits',{o:-f['owner_saving'],b:f['owner_saving']})
-    add('Change in external settlement asset',{b:-f['net_exports'],x:f['net_exports']})
-    deposit_flow=f['worker_saving']+f['owner_saving']+dh
+    issue=f['base_issue']
+    add('Base issued to asset households',{o:issue,x:-issue})
+    add('Change in owners deposits',{o:-(f['owner_saving']+issue),b:f['owner_saving']+issue})
+    add('Change in external settlement asset',{b:-(f['net_exports']+issue),x:f['net_exports']+issue})
+    deposit_flow=f['worker_saving']+f['owner_saving']+dh+issue
     funding_flow=f['reserve_backing']*deposit_flow
     add('Change in reserve backing',{b:-funding_flow,g:funding_flow})
     add('Change in Treasury credit',{b:funding_flow,g:-funding_flow})
-    return dict(columns=['Wage households','Asset households','Business current','Business capital','Bank','Government','Foreign'],rows=result,
+    return dict(columns=['Wage households','Asset households','Business current','Business capital','Bank','Government','Foreign and outside'],rows=result,
                 column_sums=[sum(r['values'][i] for r in result) for i in range(7)],max_row_error=max(abs(sum(r['values'])) for r in result))
 
 

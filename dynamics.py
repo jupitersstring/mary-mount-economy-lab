@@ -39,6 +39,14 @@ LOOPS = [
      [('Real lending rate', '+'), ('Markup', '−'), ('Wage share', '+'), ('Spending', '+'), ('Capacity use', '+'), ('Policy rate', None)]),
     ('budget', 'Budget leans against the cycle', 'B', ('fiscal_gap_response',),
      [('Capacity use', '−'), ('Government purchases', '+'), ('Spending', '+'), ('Capacity use', None)]),
+    ('balances', 'Prices to real money balances', 'B', ('wealth_mpc',),
+     [('Price level', '−'), ('Real money balances', '+'), ('Household spending', '+'), ('Capacity use', '+'), ('Price level', None)]),
+    ('reserves', 'Reserves to the short rate', 'B', ('reserve_response',),
+     [('Bank credit', '+'), ('Money per unit of base', '+'), ('Short rate', '−'), ('Investment', '+'), ('Bank credit', None)]),
+    ('payments', 'Money to carry payments', 'B', ('liquidity_response',),
+     [('Nominal income', '+'), ('Velocity asked of money', '+'), ('Short rate', '−'), ('Spending', '+'), ('Nominal income', None)]),
+    ('specie', 'Price-specie flow', 'B', ('trade_price_response',),
+     [('Price level', '−'), ('Net exports', '+'), ('Base', '+'), ('Money', '+'), ('Spending', '+'), ('Price level', None)]),
 ]
 OUTCOMES = ('real_gdp', 'earnings', 'market_value', 'utilisation')
 
@@ -77,7 +85,8 @@ SENSITIVE = ['worker_mpc', 'owner_mpc', 'wealth_mpc', 'interest_sensitivity', 'a
              'expectation_delay', 'policy_delay', 'wage_delay', 'policy_inflation_response', 'policy_gap_response', 'market_delay',
              'market_duration', 'earnings_perception_delay', 'growth_perception_delay', 'market_extrapolation', 'liquidity_weight',
              'portfolio_return_response', 'equity_wealth_mpc', 'q_investment_response', 'increasing_risk', 'profit_investment_response',
-             'wage_pressure', 'interest_markup_response', 'fiscal_gap_response', 'sentiment_erp']
+             'wage_pressure', 'interest_markup_response', 'fiscal_gap_response', 'sentiment_erp',
+             'reserve_response', 'liquidity_response', 'trade_price_response', 'markup_price_response']
 BANDS = ('real_gdp', 'utilisation', 'inflation', 'policy_rate', 'earnings', 'quoted_cap_gdp')
 LEVELS = (.05, .25, .5, .75, .95)
 

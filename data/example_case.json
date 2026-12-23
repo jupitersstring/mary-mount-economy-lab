@@ -1,5 +1,5 @@
 {
-  "version": "2.2.0",
+  "version": "2.3.0",
   "parameters": {
     "years": 15,
     "dt": 0.125,
@@ -102,7 +102,16 @@
     "profit_investment_response": 0,
     "wage_pressure": 0,
     "interest_markup_response": 0,
-    "fiscal_gap_response": 0
+    "fiscal_gap_response": 0,
+    "base_growth": 0,
+    "reserve_response": 0,
+    "liquidity_response": 0,
+    "multiplier_room": 0,
+    "credit_outside_banks": 0,
+    "trade_price_response": 0,
+    "foreign_inflation": 0,
+    "budget_balance_rule": 0,
+    "markup_price_response": 0
   },
   "scenario_parameters": {
     "years": 15,
@@ -206,7 +215,16 @@
     "profit_investment_response": 0,
     "wage_pressure": 0,
     "interest_markup_response": 0,
-    "fiscal_gap_response": 0
+    "fiscal_gap_response": 0,
+    "base_growth": 0,
+    "reserve_response": 0,
+    "liquidity_response": 0,
+    "multiplier_room": 0,
+    "credit_outside_banks": 0,
+    "trade_price_response": 0,
+    "foreign_inflation": 0,
+    "budget_balance_rule": 0,
+    "markup_price_response": 0
   },
   "shocks": [
     {

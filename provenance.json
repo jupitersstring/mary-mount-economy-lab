@@ -307,5 +307,20 @@
       "https://www.levyinstitute.org/publications/the-financial-instability-hypothesis/"
     ],
     "method": "DOIs resolved through Crossref; Levy Institute pages opened; 23 December 2026"
+  },
+  "money_revision": {
+    "date": "2026-12-23",
+    "engine_version": "2.3.0",
+    "sources": [
+      "https://bitcoin.org/bitcoin.pdf",
+      "https://doi.org/10.1006/exeh.1995.1019",
+      "https://doi.org/10.1086/254882",
+      "https://doi.org/10.1086/261155",
+      "https://doi.org/10.1146/annurev-financial-110311-101758",
+      "https://doi.org/10.2307/1907327",
+      "https://mises.org/library/book/100-money"
+    ],
+    "lineage": "The five regimes restate, inside the stock-flow accounts, the five hard-money regimes of the owner\u2019s original notebook (gold with fractional banking, a token base with credit, full reserve closed and open, a narrow bank with trade credit). No code or number is carried over from it.",
+    "method": "DOIs resolved through Crossref; the Nakamoto paper fetched from bitcoin.org; 23 December 2026"
   }
 }

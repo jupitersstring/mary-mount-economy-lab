@@ -105,6 +105,8 @@ class Handler(BaseHTTPRequestHandler):
                 out=laboratory.analyse(obj.get('parameters',{}),obj.get('shocks',[]),obj.get('issuer'),obj.get('scenario_parameters'),obj.get('market'),snapshot())
             elif path=='/api/sensitivity':
                 out=dynamics.sensitivity(obj.get('parameters',{}),obj.get('shocks',[]),obj.get('runs',120),obj.get('spread',.2),1)
+            elif path=='/api/constitutions':
+                out=laboratory.constitutions(obj.get('parameters',{}),obj.get('shocks',[]),obj.get('ids'))
             elif path=='/api/archetype':
                 out=archetypes.blend(obj.get('parameters',{}),obj.get('id','reference'),obj.get('strength',1))
             elif path=='/api/import-csv':
