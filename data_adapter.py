@@ -27,6 +27,22 @@ SERIES = {
     'POPTHM':('Population','thousand persons','Monthly'),
     'GS10':('10-year Treasury yield','percent','Monthly'),
 }
+# The market tape. These are optional: one that cannot be read is recorded as unread and the rest are kept.
+# Equity value, net worth and profits are all for nonfinancial corporate business, so their ratios are matched.
+MARKET = {
+    'NCBEILQ027S':('Nonfinancial corporate equities at market value','USD million, end of quarter','Quarterly'),
+    'TNWMVBSNNCB':('Nonfinancial corporate net worth','USD million, end of quarter','Quarterly'),
+    'NFCPATAX':('Nonfinancial corporate profits after tax, without IVA and CCAdj','USD billion SAAR','Quarterly'),
+    'FII10':('10-year inflation-indexed Treasury yield','percent','Monthly'),
+    'FEDFUNDS':('Effective federal funds rate','percent','Monthly'),
+    'BAA10YM':('Baa corporate yield less the 10-year Treasury yield','percent','Monthly'),
+}
+SERIES.update(MARKET)
+UNIT_TOKENS = {'GDP':'Billions of Dollars','GCE':'Billions of Dollars','GPDI':'Billions of Dollars',
+               'NETEXP':'Billions of Dollars','GDPDEF':'Index 2017=100','CPATAX':'Billions of Dollars',
+               'POPTHM':'Thousands','GS10':'Percent','NCBEILQ027S':'Millions of U.S. Dollars',
+               'TNWMVBSNNCB':'Millions of U.S. Dollars','NFCPATAX':'Billions of Dollars','FII10':'Percent',
+               'FEDFUNDS':'Percent','BAA10YM':'Percent'}
 
 
 def period_date(s):
@@ -48,21 +64,24 @@ def fetch_series(key):
         observations.append(dict(date=period_date(period),period=period,value=float(value.replace(',',''))))
     if len(observations)<2 or not all(math.isfinite(x['value']) for x in observations):
         raise ValueError(key+': FRED page format changed or observations are missing.')
-    unit_tokens={'GDP':'Billions of Dollars','GCE':'Billions of Dollars','GPDI':'Billions of Dollars',
-                 'NETEXP':'Billions of Dollars','GDPDEF':'Index 2017=100','CPATAX':'Billions of Dollars',
-                 'POPTHM':'Thousands','GS10':'Percent'}
-    if unit_tokens[key] not in html.unescape(s):
+    if UNIT_TOKENS[key] not in html.unescape(s):
         raise ValueError(key+': expected units could not be verified.')
     return dict(series_id=key,name=SERIES[key][0],units=SERIES[key][1],frequency=SERIES[key][2],
                 url=url,observations=observations,method='Official FRED page: displayed observations')
 
 
 def refresh(destination):
+    def optional(key):
+        try:return fetch_series(key)
+        except Exception as error:return dict(series_id=key,unread=type(error).__name__)
     with ThreadPoolExecutor(max_workers=4) as pool:
-        records=list(pool.map(fetch_series,SERIES))
+        records=list(pool.map(fetch_series,[k for k in SERIES if k not in MARKET]))
+        market=list(pool.map(optional,MARKET))
+    records+=[r for r in market if 'unread' not in r]
     result=dict(retrieved_at=dt.datetime.now(dt.timezone.utc).isoformat(),
                 vintage='Latest revised observations; not a point-in-time vintage',
-                coverage='United States; a small context snapshot, not a fitted model',series=records)
+                coverage='United States; a small context snapshot, not a fitted model',series=records,
+                unread=[r['series_id'] for r in market if 'unread' in r])
     result['anchors']=anchors(result)
     path=Path(destination)
     temporary=path.with_suffix('.tmp')

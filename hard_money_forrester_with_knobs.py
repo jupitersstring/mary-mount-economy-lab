@@ -11,6 +11,7 @@ import csv
 import io
 import json
 import mimetypes
+import re
 import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -22,12 +23,17 @@ import model
 import laboratory
 import archetypes
 import finance
+import reconcile
+import dynamics
 
 ROOT=Path(__file__).resolve().parent
 KNOBS=dict(model.DEFAULTS)  # Every baseline parameter is documented in model.SCHEMA.
 EXPERIMENT=[dict(parameter='government_share',amount=.02,start=2,end=5,shape='pulse')]
 SCENARIO_KNOBS=None
 ISSUER_KNOBS=None
+MARKET_KNOBS=None  # Typed-in market tape values; None reads the tape from the saved snapshot.
+# The owner's Lamp faces are served only when their files are present beside the launcher; they are not in the repository.
+FONT=re.compile(r'/fonts/mason/(AureateMasonLamp(?:Serif|Sans|Terminal|Display)-(?:Regular|Bold|Italic|BoldItalic)\.(?:latin|ext)\.woff2|OFL\.txt)')
 
 
 def snapshot():
@@ -38,7 +44,8 @@ def snapshot():
 def bootstrap():
     return dict(schema=model.SCHEMA,defaults=KNOBS,experiment=EXPERIMENT,
                 scenario_parameters=SCENARIO_KNOBS or KNOBS,
-                result=laboratory.analyse(KNOBS,EXPERIMENT,ISSUER_KNOBS,SCENARIO_KNOBS),data=snapshot(),catalogue=laboratory.catalogue())
+                market=MARKET_KNOBS or {},
+                result=laboratory.analyse(KNOBS,EXPERIMENT,ISSUER_KNOBS,SCENARIO_KNOBS,MARKET_KNOBS,snapshot()),data=snapshot(),catalogue=laboratory.catalogue())
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -62,7 +69,12 @@ class Handler(BaseHTTPRequestHandler):
         if not self.safe_host():return self.reply(403,dict(error='Use the loopback URL printed by the launcher.'))
         path=urlsplit(self.path).path
         if path=='/api/bootstrap':return self.reply(200,bootstrap())
-        allowed={'/':'index.html','/index.html':'index.html','/charts.js':'charts.js','/learn.js':'learn.js','/explain.js':'explain.js','/ux-guide.html':'ux-guide.html','/app.js':'app.js','/style.css':'style.css',
+        font=FONT.fullmatch(path)
+        if font:
+            file=ROOT/'fonts'/'mason'/font[1]
+            if not file.is_file():return self.reply(404,dict(error='Font file not installed.'))
+            return self.reply(200,file.read_bytes(),'text/plain; charset=utf-8' if font[1].endswith('.txt') else 'font/woff2')
+        allowed={'/':'index.html','/index.html':'index.html','/charts.js':'charts.js','/reconcile.js':'reconcile.js','/lamp-faces.css':'lamp-faces.css','/learn.js':'learn.js','/explain.js':'explain.js','/ux-guide.html':'ux-guide.html','/app.js':'app.js','/style.css':'style.css',
                  '/theory.html':'theory.html','/guide.html':'guide.html','/template.csv':'data/template.csv',
                  '/verification.html':'verification.html','/verification.json':'verification.json',
                  '/LICENSE':'LICENSE','/permissions.html':'permissions.html','/provenance.json':'provenance.json','/data/template.csv':'data/template.csv',
@@ -90,7 +102,11 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(obj,dict):raise ValueError('Request must be an object.')
             path=urlsplit(self.path).path
             if path=='/api/run':
-                out=laboratory.analyse(obj.get('parameters',{}),obj.get('shocks',[]),obj.get('issuer'),obj.get('scenario_parameters'))
+                out=laboratory.analyse(obj.get('parameters',{}),obj.get('shocks',[]),obj.get('issuer'),obj.get('scenario_parameters'),obj.get('market'),snapshot())
+            elif path=='/api/sensitivity':
+                out=dynamics.sensitivity(obj.get('parameters',{}),obj.get('shocks',[]),obj.get('runs',120),obj.get('spread',.2),1)
+            elif path=='/api/constitutions':
+                out=laboratory.constitutions(obj.get('parameters',{}),obj.get('shocks',[]),obj.get('ids'))
             elif path=='/api/archetype':
                 out=archetypes.blend(obj.get('parameters',{}),obj.get('id','reference'),obj.get('strength',1))
             elif path=='/api/import-csv':
@@ -106,7 +122,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    global SCENARIO_KNOBS,ISSUER_KNOBS
+    global SCENARIO_KNOBS,ISSUER_KNOBS,MARKET_KNOBS
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--port',type=int,default=8765)
     parser.add_argument('--no-browser',action='store_true')
@@ -122,9 +138,10 @@ def main():
         KNOBS.update(model.validate(case['parameters']))
         SCENARIO_KNOBS=model.validate(case.get('scenario_parameters',KNOBS))
         ISSUER_KNOBS=finance.validate(case.get('issuer'))
+        MARKET_KNOBS=reconcile.validate_entered(case.get('market')) or None
         EXPERIMENT[:]=model.validate_shocks(case.get('shocks',[]),SCENARIO_KNOBS)
     if args.csv:
-        result=laboratory.analyse(KNOBS,EXPERIMENT,ISSUER_KNOBS,SCENARIO_KNOBS)
+        result=laboratory.analyse(KNOBS,EXPERIMENT,ISSUER_KNOBS,SCENARIO_KNOBS,MARKET_KNOBS,snapshot())
         with args.csv.open('w',newline='') as file:
             writer=csv.DictWriter(file,fieldnames=['case']+list(result['baseline']['rows'][0]))
             writer.writeheader()

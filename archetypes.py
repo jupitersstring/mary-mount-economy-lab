@@ -54,6 +54,65 @@ ARCHETYPES=[
       question='How do anchored nominal expectations interact with a transparent fiscal rule?',
       values=dict(expectation_anchor=1,policy_inflation_response=2.5,debt_tax_response=.1,government_share=.18,wealth_tax=0),
       sources=['https://www.aeaweb.org/aer/top20/58.1.1-17.pdf'],limit='A monetary-rule illustration, not Friedman’s money-growth rule implemented. Bank money remains endogenous.'),
+ dict(id='kalecki',name='Kalecki inspired profits and full-employment budgets',author='Michał Kalecki 1937, 1942 and 1943',
+      question='If investment follows profits and gearing, and the budget rather than the interest rate steadies demand, what happens to profits and to the price put on them?',
+      values=dict(profit_investment_response=.5,increasing_risk=.1,fiscal_gap_response=1,policy_inflation_response=0,policy_gap_response=0),
+      sources=['https://doi.org/10.2307/2225784','https://doi.org/10.2307/2626879','https://doi.org/10.1111/j.1467-923X.1943.tb01016.x'],
+      limit='An illustration of three of Kalecki’s arguments with this laboratory’s coefficients. Kalecki gave no such numbers, and his degree of monopoly appears only as the surplus share.'),
+ dict(id='sraffa',name='Sraffa inspired interest and distribution',author='Piero Sraffa 1960; Massimo Pivetti 1991',
+      question='If the money rate of interest regulates the markup, who pays for dear money?',
+      values=dict(interest_markup_response=.5),
+      sources=['https://doi.org/10.1007/978-1-349-21334-4','https://doi.org/10.2307/2223735'],
+      limit='Sraffa’s remark that the rate of profits may be set by money rates of interest is one passage in a book on prices of production, which this aggregate model does not contain. The response coefficient is an assumption.'),
+ dict(id='godley',name='Godley inspired stock-flow norms and fiscal stance',author='Wynne Godley 1999; Godley and Lavoie 2007',
+      question='When households steer wealth toward a norm, money holdings move the quote and the budget leans against the cycle, which balance gives way?',
+      values=dict(wealth_mpc=.015,worker_mpc=.88,liquidity_weight=.5,fiscal_gap_response=1,debt_tax_response=0),
+      sources=['https://www.levyinstitute.org/publications/seven-unsustainable-processes/','https://doi.org/10.1057/9780230626546'],
+      limit='A norm, a portfolio weight and a fiscal response chosen for illustration. Godley’s strategic analyses rested on estimated United States accounts; this does not.'),
+ dict(id='minsky',name='Minsky inspired finance and fragility',author='Hyman Minsky 1992',
+      question='When the market extrapolates, feeds spending and investment, and lenders price gearing, does stability breed instability?',
+      values=dict(increasing_risk=.15,q_investment_response=.5,equity_wealth_mpc=.01,market_extrapolation=1,liquidity_weight=.3),
+      sources=['https://www.levyinstitute.org/publications/the-financial-instability-hypothesis/','https://doi.org/10.2307/2626879'],
+      limit='Financing positions are read from one aggregate business sector, with no defaults, bank capital or forced sales. The cycle here comes from valuation feedback, not from a model of balance-sheet crisis.'),
+ dict(id='keen',name='Keen inspired Goodwin cycle with profit-led investment',author='Steve Keen 1995 and 2013; Richard Goodwin 1967',
+      question='When wages chase employment and investment chases the rate of profit, does distribution cycle or stagnate?',
+      values=dict(wage_pressure=.3,profit_investment_response=1.5,policy_inflation_response=0,policy_gap_response=0),
+      sources=['https://doi.org/10.1080/01603477.1995.11490053','https://doi.org/10.1016/j.jebo.2011.01.010','https://doi.org/10.1007/978-1-349-05504-3_12'],
+      limit='Keen’s models have a private debt ratio that ratchets up to breakdown and no government. Here the public deficit absorbs the shortfall, so debt does not ratchet; the wage and investment responses are linear and log-linear assumptions.'),
+ # Money constitutions: an outside base that banks cannot create. Each opens in a stationary state by construction
+ # (tests/test_money.py holds the rule): prices are expected to follow the trend the base allows, the short rate
+ # stands at its Fisher level, the budget balances, businesses neither borrow nor hoard, and the propensity to
+ # spend out of money is the one at which households hold the opening stock willingly.
+ dict(id='gold',name='Gold standard with fractional-reserve banking',author='David Hume 1752; Irving Fisher 1911; Bordo and Kydland 1995',
+      question='When banks build deposits on a specie base that grows only with the mines, what do prices, interest and credit do as output grows?',
+      values=dict(policy_inflation_response=0,policy_gap_response=0,budget_balance_rule=1,expectation_anchor=.5,price_response=.3,terminal_growth=0,inflation_target=-.007,policy_base=.003,terminal_risk_free=.013,
+                  net_foreign_assets=60,government_debt=20,base_growth=.015,reserve_response=.15,wealth_mpc=.0508,payout=.534),
+      sources=['https://doi.org/10.1006/exeh.1995.1019','https://doi.org/10.2307/1907327'],
+      limit='A closed economy on a specie base, with this laboratory’s reserve response and price flexibility. It is not the classical gold standard reproduced: there is no convertibility crisis, no central bank discount policy and no bimetallism.'),
+ dict(id='token',name='Fixed-supply token base with credit above it',author='Satoshi Nakamoto 2008; Diamond and Dybvig 1983',
+      question='When the base cannot grow at all and credit above it is elastic, how far can money stretch, and what follows when it snaps back?',
+      values=dict(policy_inflation_response=0,policy_gap_response=0,budget_balance_rule=1,expectation_anchor=.5,price_response=.3,terminal_growth=0,inflation_target=-.02,policy_base=0,terminal_risk_free=.01,
+                  net_foreign_assets=100,government_debt=0,firm_net_debt=100,reserve_response=.05,q_investment_response=.2,wealth_mpc=.0506,payout=.546),
+      sources=['https://bitcoin.org/bitcoin.pdf','https://doi.org/10.1086/261155'],
+      limit='A token of fixed supply stands in for any base that cannot be issued. No exchange rate against other money, no mining cost and no protocol risk is modelled; the credit built on it is ordinary bank credit.'),
+ dict(id='fullreserve',name='Full-reserve money on a fixed base, closed',author='Henry Simons 1936; Irving Fisher 1935',
+      question='When every deposit is base and no bank can lend what it does not hold, who finances investment and what carries growth?',
+      values=dict(policy_inflation_response=0,policy_gap_response=0,budget_balance_rule=1,expectation_anchor=.5,price_response=.3,terminal_growth=0,inflation_target=-.02,policy_base=0,terminal_risk_free=.01,
+                  net_foreign_assets=200,government_debt=0,firm_net_debt=0,reserve_response=1,wealth_mpc=.0503,payout=.565),
+      sources=['https://doi.org/10.1086/254882','https://mises.org/library/book/100-money'],
+      limit='Money is the base and nothing else, so investment is financed from retained earnings. Fisher and Simons kept a managed money stock; here the stock is fixed, which is a harder regime than either proposed.'),
+ dict(id='specie',name='Full-reserve money, open to specie flows',author='David Hume 1752',
+      question='When money is specie and trade is settled in it, do prices at home find the level of prices abroad?',
+      values=dict(policy_inflation_response=0,policy_gap_response=0,budget_balance_rule=1,expectation_anchor=.5,price_response=.3,terminal_growth=0,inflation_target=-.02,policy_base=0,terminal_risk_free=.01,
+                  net_foreign_assets=200,government_debt=0,firm_net_debt=0,reserve_response=1,trade_price_response=.5,foreign_inflation=-.02,wealth_mpc=.0503,payout=.565),
+      sources=['https://doi.org/10.1006/exeh.1995.1019'],
+      limit='Hume’s price-specie flow with an assumed foreign price path and one trade elasticity. There is no exchange rate, no foreign income and no capital account: only goods move specie.'),
+ dict(id='narrow',name='Narrow bank with credit outside it',author='George Pennacchi 2012',
+      question='When payments money is fully backed and credit is held as claims that are not money, what does the stock of money still constrain?',
+      values=dict(policy_inflation_response=0,policy_gap_response=0,budget_balance_rule=1,expectation_anchor=.5,price_response=.3,terminal_growth=0,inflation_target=-.02,policy_base=0,terminal_risk_free=.01,
+                  net_foreign_assets=80,government_debt=0,firm_net_debt=120,credit_outside_banks=1,liquidity_response=.2,wealth_mpc=.0506,payout=.541),
+      sources=['https://doi.org/10.1146/annurev-financial-110311-101758'],
+      limit='Credit outside the bank is one undifferentiated claim held by households: no runs on funds, no trade credit between businesses and no maturity mismatch. The liquidity response of the short rate is an assumption.'),
 ]
 
 META={
@@ -107,6 +166,11 @@ def experiment(name,years=15):
       'failed_research':[s('innovation_share',.2,'step'),s('innovation_success',-.5,'step')],
       'selective_credit':[s('credit_spread',-.005,'step'),s('household_credit_spread',.02,'step')],
       'external_funding':[s('sovereign_spread',.025,'step')],
+      'run':[s('multiplier_room',-.3,'step')],
+      'hoarding':[s('wealth_mpc',-.009)],
+      'discovery':[s('base_growth',.04)],
+      'competition':[s('profit_share',-.03,'step'),s('markup_price_response',1,'step')],
+      'markup':[s('profit_share',.03,'step'),s('markup_price_response',1,'step')],
     }
     if name not in experiments:raise ValueError('Unknown experiment.')
     return experiments[name]
@@ -116,4 +180,9 @@ EXPERIMENTS=[('none','No shock'),('fiscal','Temporary fiscal expansion'),('recip
  ('credit','Credit tightening'),('war','War-type purchases with less public investment'),('ageing','Ageing and pension promises'),
  ('debt_pressure','Household debt-service pressure'),('leisure','Productivity taken as leisure'),('rent_tax','Land tax and lower wage tax'),
  ('research','Research investment'),('failed_research','Research costs without a productivity payoff'),
- ('selective_credit','Preferential business credit'),('external_funding','Higher sovereign funding spread')]
+ ('selective_credit','Preferential business credit'),('external_funding','Higher sovereign funding spread'),
+ ('run','Run on the banks: less credit on each unit of base (hard money)'),('hoarding','Hoarding: households hold on to money'),
+ ('discovery','New base from a mine or an issuance (hard money)'),
+ ('competition','More competition: a lower markup, passed on in prices'),('markup','Sellers raise markups, passed on in prices')]
+# The regimes that differ in what money is, in the order the comparison shows them.
+CONSTITUTIONS=('reference','gold','token','fullreserve','specie','narrow','fisher','kumhof')
